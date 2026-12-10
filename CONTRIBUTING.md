@@ -1,0 +1,50 @@
+# Contributing to go-hex-starter
+
+Thanks for helping. This guide covers setup, the checks CI runs, and how releases work.
+
+## Setup
+
+You need Go 1.26 or newer. No Go installed? Every command below also works in Docker:
+
+```sh
+docker run --rm -v "$PWD":/src -w /src golang:1.26 go test ./...
+```
+
+## Checks (same as CI)
+
+```sh
+go mod tidy -diff          # go.mod/go.sum are tidy
+go vet ./...
+go test -race ./...
+golangci-lint run          # v2, config in .golangci.yml
+govulncheck ./...
+```
+
+
+
+## Commit messages and PR titles
+
+We use [Conventional Commits](https://www.conventionalcommits.org/). PRs are squash-merged, so the
+**PR title** becomes the commit message and decides the next version:
+
+| Title | Release |
+|---|---|
+| `fix: ...` | patch (0.1.0 → 0.1.1) |
+| `feat: ...` | minor (0.1.0 → 0.2.0) |
+| `feat!: ...` or `BREAKING CHANGE:` in body | while < v1: minor; from v1: major |
+| `docs:`, `chore:`, `ci:`, `test:`, `refactor:` | no release |
+
+Add a scope for the package or module you change, e.g. `feat(cache): ...`.
+
+## Releases
+
+Releases are automated by [release-please](https://github.com/googleapis/release-please).
+After merges to `master` it opens a release PR with the version bump and CHANGELOG.
+Merging that PR creates the tag and the GitHub Release. Never create or move tags by hand:
+Go module versions are permanent once fetched by the Go proxy.
+
+## Code style
+
+- Simple, readable code over clever code.
+- Early return instead of nested conditions.
+- Every exported identifier has a doc comment; every public package has an `Example` test.
