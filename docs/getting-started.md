@@ -9,17 +9,68 @@
     cd my-service
     ```
 
-    `gonew` copies the template and renames the module path for you.
+    `gonew` copies the template and renames the module path in `go.mod` and every import.
 
 === "GitHub"
 
-    Click **Use this template** on the repository page, then change the module path in `go.mod`
-    and in the imports.
+    Click **Use this template** on the repository page, then rename the module path in `go.mod` and
+    in the imports.
+
+Then change the module path in two places gonew does not touch:
+
+- `.golangci.yml`: the `depguard` rule and `goimports.local-prefixes`.
+- Run `make generate` once. It refreshes the module path stored inside the generated protobuf code.
 
 ## Requirements
 
 - Go 1.26 or newer
-- Docker (for local Postgres, Kafka… and integration tests)
+- Docker, for the local dependencies and the integration tests
+- make
 
-!!! note
-    Run, test and configuration steps will be added here when the template layout lands.
+## Run it locally
+
+```sh
+make up            # Postgres, Redis, Kafka and Jaeger in Docker, then migrations
+make run-api       # :8080
+make run-worker    # in a second terminal
+make run-scheduler # in a third terminal, optional
+```
+
+Settings come from environment variables. `make` reads `.env` if it exists, else `.env.example`.
+
+Create an order and watch the worker confirm it:
+
+```sh
+curl -s -XPOST localhost:8080/v1/orders -H 'content-type: application/json' \
+  -d '{"customer_id":"c1","amount_cents":1250,"currency":"USD"}'
+curl -s localhost:8080/v1/orders/<id>
+```
+
+The same API over Connect (gRPC and gRPC-Web work too):
+
+```sh
+curl -s -XPOST localhost:8080/orders.v1.OrderService/GetOrder \
+  -H 'content-type: application/json' -d '{"id":"<id>"}'
+```
+
+Traces: <http://localhost:16686>. Health: `/livez` and `/readyz` on the API (`:8080`), the worker
+(`:8081`) and the scheduler (`:8082`).
+
+`make down` stops everything and deletes the data.
+
+## Test
+
+| Command | What runs | Needs |
+|---|---|---|
+| `make test-short` | unit tests: core with fakes, adapters with `httptest` | Go |
+| `make test` | plus the Postgres repository against a real database | Docker |
+| `make e2e` | the built binaries against Postgres, Kafka and Redis | Docker |
+
+## Change the code
+
+| You change | Then run |
+|---|---|
+| `db/queries/*.sql` or `db/migrations/*.sql` | `make generate` (sqlc) |
+| `api/proto/**/*.proto` | `make generate` (buf) |
+
+CI fails if the generated code is not up to date.

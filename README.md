@@ -7,8 +7,8 @@
 A Go project template built on hexagonal architecture (ports & adapters), with DI and agent skills,
 ready to grow with your service.
 
-> **Status: early (v0).** The template is being built. See the
-> [docs](https://andreejait.github.io/go-hex-starter/) for what is ready.
+> **Status: early (v0).** The template runs end to end (API, worker, scheduler); guides and agent
+> skills are still being added. See the [docs](https://andreejait.github.io/go-hex-starter/).
 
 ## Start a new service
 
@@ -16,12 +16,20 @@ ready to grow with your service.
 go run golang.org/x/tools/cmd/gonew@latest github.com/AndreeJait/go-hex-starter example.com/my-service
 ```
 
-Or click **Use this template** on GitHub.
+Or click **Use this template** on GitHub. Then follow
+[Getting started](https://andreejait.github.io/go-hex-starter/getting-started/):
+
+```sh
+make up && make run-api   # Postgres, Redis, Kafka, Jaeger in Docker; API on :8080
+```
 
 ## What you get
 
 - Hexagonal layout: business code in the core, technology in adapters.
-- Several entrypoints from one codebase: HTTP, gRPC/Connect, message consumers, scheduled jobs.
+- An example `orders` service: JSON/HTTP and gRPC/Connect API, a Kafka consumer, a scheduled job.
+- Events sent with a transactional outbox; one trace from the API request to the consumer.
+- Postgres with sqlc and goose migrations; unit tests with in-memory fakes, integration and
+  end-to-end tests with testcontainers.
 - Plain dependency injection: everything is wired in `main.go`, mistakes fail at compile time.
 - Built on [go-corekit](https://github.com/AndreeJait/go-corekit) ports and adapters.
 - `AGENTS.md` and agent skills, so AI coding agents follow the same layers you do.

@@ -59,4 +59,5 @@ nav:
       - "0003 pgx + sqlc": adr/0003-pgx-sqlc.md
       - "0004 connect-go": adr/0004-connect-go.md
       - "0005 release-please": adr/0005-release-please.md
+      - "0006 Dependency rule checks": adr/0006-dependency-rule-checks.md
   - Contributing: contributing.md

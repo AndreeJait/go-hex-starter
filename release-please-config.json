@@ -11,7 +11,16 @@
       "include-component-in-tag": false,
       "exclude-paths": [
         "docs",
-        "lab"
+        "lab",
+        "test",
+        "scripts",
+        ".github"
+      ],
+      "extra-files": [
+        {
+          "type": "generic",
+          "path": ".template-version"
+        }
       ]
     }
   }

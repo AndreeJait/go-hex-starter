@@ -4,7 +4,8 @@ A Go project template built on hexagonal architecture (ports & adapters), with D
 ready to grow with your service.
 
 !!! warning "Early stage (v0)"
-    The template is being built. Pages marked *planned* describe what is coming.
+    The template works end to end; guides and agent skills are still being added. Pages marked
+    *planned* describe what is coming.
 
 ## Why this template
 
@@ -22,3 +23,4 @@ ready to grow with your service.
 - [Getting started](getting-started.md)
 - [Hexagonal architecture in 5 minutes](concepts/hexagonal.md)
 - [Project layout](concepts/layout.md)
+- [How an order flows](concepts/layout.md#how-an-order-flows)
