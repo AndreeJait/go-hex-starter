@@ -1,0 +1,16 @@
+# Regenerate with: make generate (CI fails if the generated code is stale).
+version: "2"
+sql:
+  - engine: postgresql
+    schema: db/migrations   # goose files; sqlc ignores the Down parts
+    queries: db/queries
+    gen:
+      go:
+        package: sqlcgen
+        out: internal/adapter/outbound/postgres/sqlcgen
+        sql_package: pgx/v5
+        overrides:
+          - db_type: timestamptz
+            go_type: time.Time
+          - db_type: pg_catalog.bpchar
+            go_type: string

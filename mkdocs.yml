@@ -50,7 +50,11 @@ nav:
       - Hexagonal architecture: concepts/hexagonal.md
       - Project layout: concepts/layout.md
       - Dependency injection: concepts/di.md
-  - How-to guides: guides/index.md
+  - How-to guides:
+      - guides/index.md
+      - "Swap net/http for Gin or Echo": guides/swap-http.md
+      - "Swap Kafka for NATS": guides/swap-broker.md
+      - "Swap Postgres for MySQL": guides/swap-database.md
   - Upgrading: upgrading.md
   - Decisions (ADR):
       - adr/index.md
@@ -59,4 +63,5 @@ nav:
       - "0003 pgx + sqlc": adr/0003-pgx-sqlc.md
       - "0004 connect-go": adr/0004-connect-go.md
       - "0005 release-please": adr/0005-release-please.md
+      - "0006 Dependency rule checks": adr/0006-dependency-rule-checks.md
   - Contributing: contributing.md

@@ -3,21 +3,33 @@
 We wire dependencies **by hand** in `cmd/<app>/main.go`. No DI framework.
 
 ```go
+// cmd/api/main.go, shortened
 func run(ctx context.Context) error {
-    cfg := config.MustLoad()
-    log := logger.New(cfg.Log)
-
-    pool, err := pgxpool.New(ctx, cfg.DB.URL)
+    var cfg Config
+    if err := platform.Load(&cfg, defaults); err != nil {
+        return err
+    }
+    log, a, err := platform.Start(ctx, cfg.Config) // logger, OpenTelemetry, app runner
     if err != nil {
         return err
     }
-    defer pool.Close()
 
-    repo := postgres.NewUserRepository(pool)   // outbound adapter
-    svc := service.NewUserService(repo)          // core
-    handler := http.NewUserHandler(svc)          // inbound adapter
+    // Outbound adapters.
+    pool, err := pg.Open(ctx, cfg.Postgres)
+    if err != nil {
+        return err
+    }
+    txm := pg.NewTxManager(pool)
+    pub := events.NewPublisher(outbox.NewPublisher(outboxpg.New(txm)))
 
-    return app.Run(ctx, log, httpServer(cfg, handler))
+    // Core.
+    orders := service.NewOrders(postgres.NewOrders(txm), pub, txm)
+
+    // Inbound adapters.
+    mux := http.NewServeMux()
+    httpapi.NewHandler(orders).Register(mux)
+    a.Add("http", httpx.NewServer(cfg.Addr, mux))
+    return a.Run(ctx) // until SIGTERM, then graceful shutdown
 }
 ```
 

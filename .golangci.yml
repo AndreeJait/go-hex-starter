@@ -5,6 +5,7 @@ linters:
   default: standard
   enable:
     - bodyclose
+    - depguard
     - errorlint
     - gocritic
     - misspell
@@ -14,7 +15,26 @@ linters:
     - revive
     - unconvert
     - unparam
+  settings:
+    # The dependency rule (docs/concepts/layout.md): the core imports only the
+    # standard library and other core packages. Adapters import the core,
+    # never the other way around. Keep this rule when you rename the module.
+    depguard:
+      rules:
+        core:
+          list-mode: strict
+          files:
+            - "**/internal/core/**"
+          allow:
+            - $gostd
+            - github.com/AndreeJait/go-hex-starter/internal/core
+          deny:
+            - pkg: github.com/AndreeJait/go-hex-starter/internal/adapter
+              desc: "the core must not import adapters; define a port in internal/core/service instead"
   exclusions:
+    paths:
+      - api/gen
+      - internal/adapter/outbound/postgres/sqlcgen
     presets:
       - comments
       - std-error-handling

@@ -71,3 +71,38 @@ jobs:
         with:
           go-version-input: stable
           work-dir: ${{ matrix.module }}
+
+  # Generated code (sqlc, protobuf) must match db/, api/proto and the configs.
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+      - run: make generate
+      - name: Generated code is up to date
+        run: |
+          git status --porcelain
+          git diff --exit-code || { echo "::error::run 'make generate' and commit the result"; exit 1; }
+      - run: go run github.com/bufbuild/buf/cmd/buf@$(make -s print-BUF_VERSION) lint
+
+  # The built binaries against real Postgres, Kafka and Redis.
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+      - run: make e2e
+
+  # A service made with gonew builds, passes its tests and regenerates (H9).
+  gonew:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+      - run: scripts/gonew-check.sh
