@@ -1,10 +1,10 @@
 # How-to guides
 
-*Planned.* Each guide is a short recipe:
+Short recipes. Each swap guide was done on a branch of the template and checked with the full test
+suite, including the end-to-end test.
 
-- Add a new use case
-- Add a new outbound adapter (e.g. a new repository)
-- Add a new entrypoint (consumer, scheduled job)
-- Swap an adapter (Postgres → MySQL, Kafka → NATS, net/http → Gin/Echo)
-- Write tests with in-memory fakes
-- Run integration tests with Docker
+- [Swap net/http for Gin or Echo](swap-http.md)
+- [Swap Kafka for NATS JetStream](swap-broker.md)
+- [Swap Postgres for MySQL](swap-database.md)
+
+*Planned:* add a use case, add an outbound adapter, add an entrypoint, write tests with fakes.
