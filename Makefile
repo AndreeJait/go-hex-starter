@@ -66,6 +66,10 @@ run-worker: ## Run the event consumer and outbox relay
 run-scheduler: ## Run the scheduled jobs
 	go run ./cmd/scheduler
 
+.PHONY: new
+new: ## Generate code, e.g. make new ARGS="usecase payments.Refund" (docs/guides/generate-code.md)
+	go run ./tools/hexgen $(or $(ARGS),-h)
+
 .PHONY: e2e
 e2e: ## End-to-end test of the built binaries (needs Docker)
 	go test -race -count=1 -tags e2e ./test/e2e/...

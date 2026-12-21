@@ -1,0 +1,35 @@
+{{- with .D -}}
+package service
+
+import (
+	"context"
+	"errors"
+)
+
+// {{.In}} is the input of {{.Svc}}.{{.Method}}.
+type {{.In}} struct {
+	// TODO: the fields {{.Method}} needs.
+}
+
+// {{.Out}} is the result of {{.Svc}}.{{.Method}}.
+type {{.Out}} struct {
+	// TODO: the fields {{.Method}} returns.
+}
+
+// {{.Method}} TODO: say in one sentence what this use case does.
+//
+// Return domain errors (wrapped with fmt.Errorf("%w: ...")) for the cases a
+// client can fix: the inbound adapters turn them into status codes.
+func ({{.Recv}} *{{.Svc}}) {{.Method}}(ctx context.Context, in {{.In}}) ({{.Out}}, error) {
+	if err := ctx.Err(); err != nil {
+		return {{.Out}}{}, err
+	}
+	// TODO: validate in, call the ports of {{.Svc}}, build the result.
+	_ = in
+	return {{.Out}}{}, err{{.Svc}}{{.Method}}Stub
+}
+
+// err{{.Svc}}{{.Method}}Stub is returned until {{.Method}} is written.
+// Delete it then.
+var err{{.Svc}}{{.Method}}Stub = errors.New("{{.Display}} is not implemented yet")
+{{- end}}

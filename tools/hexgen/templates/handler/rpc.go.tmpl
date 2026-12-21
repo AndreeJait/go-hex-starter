@@ -1,0 +1,54 @@
+{{- with .D -}}
+package rpc
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"time"
+
+	"connectrpc.com/connect"
+
+	{{.PbPkg}} "{{$.Module}}/api/gen/{{.ProtoPkg}}/v1"
+	"{{$.Module}}/api/gen/{{.ProtoPkg}}/v1/{{.ConnPkg}}"
+	"{{$.Module}}/internal/adapter/inbound/apierr"
+	"{{$.Module}}/internal/core/domain"
+	"{{$.Module}}/internal/core/service"
+)
+
+var _ {{.ConnPkg}}.{{.Service}}Handler = (*{{.Svc}}Server)(nil)
+
+// {{.Svc}}Server implements {{.ConnPkg}}.{{.Service}}Handler
+// ({{.ProtoPath}}) with the {{.Display}} use cases. Errors are returned as
+// errs errors; the go-corekit Errors interceptor turns them into codes.
+type {{.Svc}}Server struct {
+	svc *service.{{.Svc}}
+}
+
+// New{{.Svc}}Server returns the {{.Service}}, backed by svc.
+func New{{.Svc}}Server(svc *service.{{.Svc}}) *{{.Svc}}Server { return &{{.Svc}}Server{svc: svc} }
+{{- range .Methods}}
+
+// {{.Name}} implements {{$.D.ConnPkg}}.{{$.D.Service}}Handler.
+func (s *{{$.D.Svc}}Server) {{.Name}}(ctx context.Context, {{.ReqVar}} *{{$.D.PbPkg}}.{{.Name}}Request) (*{{$.D.PbPkg}}.{{.Name}}Response, error) {
+{{- range .Prelude}}
+	{{.}}
+{{- end}}
+{{- range .TODO}}
+	// TODO: {{.}}
+{{- end}}
+	{{.Assign}} s.svc.{{.Name}}(ctx{{.Args}})
+	if err != nil {
+		return nil, apierr.From(err)
+	}
+	return &{{$.D.PbPkg}}.{{.Name}}Response{{.RespValue}}, nil
+}
+{{- end}}
+
+// Handler returns the path and handler to mount on a mux, with opts (for
+// example go-corekit's connect.ServerOptions and an OpenTelemetry
+// interceptor).
+func (s *{{.Svc}}Server) Handler(opts ...connect.HandlerOption) (string, http.Handler) {
+	return {{.ConnPkg}}.New{{.Service}}Handler(s, opts...)
+}
+{{- end}}

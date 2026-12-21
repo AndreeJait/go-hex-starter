@@ -30,6 +30,7 @@ db/
   migrations/            goose migrations, also the schema sqlc reads
   queries/               SQL queries for sqlc
 test/e2e/                end-to-end test of the built binaries (make e2e)
+tools/hexgen/            code generator for use cases, repositories and handlers (make new)
 docs/                    this site
 ```
 

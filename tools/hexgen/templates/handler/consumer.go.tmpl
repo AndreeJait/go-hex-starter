@@ -1,0 +1,41 @@
+{{- with .D -}}
+package consumer
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"time"
+
+	"github.com/AndreeJait/go-corekit/pubsub"
+
+	"{{$.Module}}/internal/core/domain"
+	"{{$.Module}}/internal/core/service"
+)
+
+// {{.Name}}Message is the payload {{.Name}} reads from {{.Topic}}. If the
+// publisher has a type in api/events, use that instead.
+type {{.Name}}Message struct {
+{{- range .In}}
+	{{.Name}} {{.Type}} `json:"{{.Tag}}"`
+{{- end}}
+}
+
+// {{.Name}} handles messages from {{.Topic}} by calling {{.Display}}.
+// An error makes the worker retry the message, then dead-letter it.
+func {{.Name}}(svc *service.{{.Svc}}) pubsub.Handler {
+	return func(ctx context.Context, msg pubsub.Message) error {
+		var m {{.Name}}Message
+		if err := json.Unmarshal(msg.Payload, &m); err != nil {
+			return fmt.Errorf("decode {{.Name}}Message %s: %w", msg.ID, err)
+		}
+{{- range .InTODO}}
+		// TODO: {{.Note}}
+{{- end}}
+		if {{.Assign}} svc.{{.Method}}(ctx{{.Args}}); err != nil {
+			return fmt.Errorf("{{.Display}} for message %s: %w", msg.ID, err)
+		}
+		return nil
+	}
+}
+{{- end}}

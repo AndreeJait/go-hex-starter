@@ -1,0 +1,71 @@
+{{- with .D -}}
+package httpapi
+
+import (
+	"net/http"
+	"time"
+
+	"github.com/AndreeJait/go-corekit/httpx"
+
+	"{{$.Module}}/internal/adapter/inbound/apierr"
+	"{{$.Module}}/internal/core/domain"
+	"{{$.Module}}/internal/core/service"
+)
+{{- if .HasReq}}
+
+// {{.Name}}Request is the input of {{.Route}}.
+type {{.Name}}Request struct {
+{{- range .In}}
+	{{.Name}} {{.Type}} `json:"{{.Tag}}"`
+{{- end}}
+}
+{{- end}}
+{{- if .HasOut}}
+
+// {{.Name}}Response is the body of a {{.Route}} response.
+type {{.Name}}Response struct {
+{{- range .Out}}
+	{{.Name}} {{.Type}} `json:"{{.Tag}}"`
+{{- end}}
+{{- range .OutTODO}}
+	// TODO: {{.Note}}
+{{- end}}
+}
+{{- end}}
+
+// {{.Name}} serves {{.Route}} with {{.Display}}. Register it in
+// cmd/api/main.go:
+//
+//	rest.Handle("{{.Route}}", httpapi.{{.Name}}({{.SvcVar}}))
+func {{.Name}}(svc *service.{{.Svc}}) http.Handler {
+	return httpx.Handle(func(w http.ResponseWriter, r *http.Request) error {
+{{- if .HasReq}}
+		var req {{.Name}}Request
+{{- if .Body}}
+		if err := httpx.DecodeJSON(r, &req); err != nil {
+			return err
+		}
+{{- end}}
+{{- range .FromPath}}
+		req.{{.Name}} = r.PathValue("{{.Key}}")
+{{- end}}
+{{- range .FromQuery}}
+		req.{{.Name}} = r.URL.Query().Get("{{.Key}}")
+{{- end}}
+{{- end}}
+{{- range .InTODO}}
+		// TODO: {{.Note}}
+{{- end}}
+		{{.Assign}} svc.{{.Method}}(r.Context(){{.Args}})
+		if err != nil {
+			return apierr.From(err)
+		}
+{{- if .HasOut}}
+		httpx.WriteJSON(w, http.StatusOK, {{.Name}}Response{{.OutValue}})
+{{- else}}
+		w.WriteHeader(http.StatusNoContent)
+{{- end}}
+		return nil
+	})
+}
+{{- end}}
