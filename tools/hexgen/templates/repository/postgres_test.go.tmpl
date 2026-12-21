@@ -1,0 +1,23 @@
+{{- with .D -}}
+package postgres_test
+
+import (
+	"testing"
+
+	pg "github.com/AndreeJait/go-corekit/sql/postgres"
+
+	"{{$.Module}}/internal/adapter/outbound/postgres"
+	"{{$.Module}}/internal/core/coretest"
+	"{{$.Module}}/internal/core/service"
+)
+
+// Runs against the test database TestMain starts (orders_test.go).
+func Test{{.Port}}Contract(t *testing.T) {
+	coretest.Run{{.Port}}(t, func(t *testing.T) service.{{.Port}} {
+		if _, err := pool.Exec(t.Context(), "TRUNCATE {{.Table}}"); err != nil {
+			t.Fatal(err)
+		}
+		return postgres.New{{.Port}}(pg.NewTxManager(pool))
+	})
+}
+{{- end}}

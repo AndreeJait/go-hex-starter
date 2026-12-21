@@ -1,0 +1,87 @@
+{{- with .D -}}
+package coretest
+
+import (
+	"context"
+	"fmt"
+	"sync"
+
+	"{{$.Module}}/internal/core/domain"
+	"{{$.Module}}/internal/core/service"
+)
+
+var _ service.{{.Port}} = (*{{.Port}})(nil)
+
+// {{.Port}} is an in-memory service.{{.Port}}. Set Err to make every
+// call fail.
+type {{.Port}} struct {
+	mu    sync.Mutex
+	items map[string]domain.{{.Entity}}
+	Err   error
+}
+
+// New{{.Port}} returns an empty repository.
+func New{{.Port}}() *{{.Port}} {
+	return &{{.Port}}{items: map[string]domain.{{.Entity}}{}}
+}
+
+// Create implements service.{{.Port}}.
+func (r *{{.Port}}) Create(_ context.Context, {{.Var}} domain.{{.Entity}}) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.Err != nil {
+		return r.Err
+	}
+	if _, ok := r.items[{{.Var}}.ID]; ok {
+		return fmt.Errorf("%w: {{.Display}} %s exists", domain.ErrConflict, {{.Var}}.ID)
+	}
+	r.items[{{.Var}}.ID] = {{.Var}}
+	return nil
+}
+
+// Get implements service.{{.Port}}.
+func (r *{{.Port}}) Get(_ context.Context, id string) (domain.{{.Entity}}, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.Err != nil {
+		return domain.{{.Entity}}{}, r.Err
+	}
+	{{.Var}}, ok := r.items[id]
+	if !ok {
+		return domain.{{.Entity}}{}, fmt.Errorf("%w: {{.Display}} %s", domain.ErrNotFound, id)
+	}
+	return {{.Var}}, nil
+}
+
+// Update implements service.{{.Port}}.
+func (r *{{.Port}}) Update(_ context.Context, {{.Var}} domain.{{.Entity}}) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.Err != nil {
+		return r.Err
+	}
+	{{if .HasCreate}}stored{{else}}_{{end}}, ok := r.items[{{.Var}}.ID]
+	if !ok {
+		return fmt.Errorf("%w: {{.Display}} %s", domain.ErrNotFound, {{.Var}}.ID)
+	}
+{{- if .HasCreate}}
+	{{.Var}}.CreatedAt = stored.CreatedAt
+{{- end}}
+	r.items[{{.Var}}.ID] = {{.Var}}
+	return nil
+}
+
+// Delete implements service.{{.Port}}.
+func (r *{{.Port}}) Delete(_ context.Context, id string) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.Err != nil {
+		return r.Err
+	}
+	if _, ok := r.items[id]; !ok {
+		return fmt.Errorf("%w: {{.Display}} %s", domain.ErrNotFound, id)
+	}
+	delete(r.items, id)
+	return nil
+}
+{{- end}}

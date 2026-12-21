@@ -1,0 +1,26 @@
+{{- with .D -}}
+syntax = "proto3";
+
+package {{.ProtoPkg}}.v1;
+
+// {{.Service}} serves the {{.Display}} use cases (service.{{.Svc}}).
+service {{.Service}} {
+{{- range .Methods}}
+  rpc {{.Name}}({{.Name}}Request) returns ({{.Name}}Response) {}
+{{- end}}
+}
+{{- range .Methods}}
+
+message {{.Name}}Request {
+{{- range $i, $f := .Req}}
+  {{$f.Type}} {{$f.Name}} = {{inc $i}};
+{{- end}}
+}
+
+message {{.Name}}Response {
+{{- range $i, $f := .Resp}}
+  {{$f.Type}} {{$f.Name}} = {{inc $i}};
+{{- end}}
+}
+{{- end}}
+{{end}}

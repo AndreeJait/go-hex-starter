@@ -1,0 +1,14 @@
+{{- with .D -}}
+package coretest_test
+
+import (
+	"testing"
+
+	"{{$.Module}}/internal/core/coretest"
+	"{{$.Module}}/internal/core/service"
+)
+
+func Test{{.Port}}Fake(t *testing.T) {
+	coretest.Run{{.Port}}(t, func(*testing.T) service.{{.Port}} { return coretest.New{{.Port}}() })
+}
+{{- end}}

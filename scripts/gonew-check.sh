@@ -3,14 +3,14 @@
 # tests and regenerates its code with no manual fixes.
 #
 # gonew downloads the template through the Go module proxy, so this script
-# serves the current commit from a local file proxy as version v0.0.0-ci.
+# serves the current commit from a local file proxy as version v0.0.0-ci.<time>.
 #
 # Usage: scripts/gonew-check.sh [new module path]   (needs Go, git, Docker)
 set -euo pipefail
 
 src=$(go list -m)
 dst=${1:-example.com/acme/orders}
-ver=v0.0.0-ci
+ver=v0.0.0-ci.$(date +%s) # unique: a cached copy of an older run is never reused
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 

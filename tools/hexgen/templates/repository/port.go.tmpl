@@ -1,0 +1,24 @@
+{{- with .D -}}
+package service
+
+import (
+	"context"
+
+	"{{$.Module}}/internal/core/domain"
+)
+
+// {{.Port}} stores {{.Display}} values (domain.{{.Entity}}).
+type {{.Port}} interface {
+	// Create saves a new {{.Display}}. It returns an error wrapping
+	// domain.ErrConflict if the id exists.
+	Create(ctx context.Context, {{.Var}} domain.{{.Entity}}) error
+	// Get returns the {{.Display}}, or an error wrapping domain.ErrNotFound.
+	Get(ctx context.Context, id string) (domain.{{.Entity}}, error)
+	// Update saves every field but the id{{if .HasCreate}} and CreatedAt{{end}}. It returns an
+	// error wrapping domain.ErrNotFound if the {{.Display}} does not exist.
+	Update(ctx context.Context, {{.Var}} domain.{{.Entity}}) error
+	// Delete removes the {{.Display}}. It returns an error wrapping
+	// domain.ErrNotFound if it does not exist.
+	Delete(ctx context.Context, id string) error
+}
+{{- end}}

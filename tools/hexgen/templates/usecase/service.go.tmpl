@@ -1,0 +1,17 @@
+{{- with .D -}}
+package service
+
+// {{.Svc}} holds the {{.Display}} use cases. Add one with:
+//
+//	go run ./tools/hexgen usecase {{.Arg}}.<Method>
+type {{.Svc}} struct {
+{{- range .Ports}}
+	{{.Field}} {{.Type}}
+{{- end}}
+}
+
+// New{{.Svc}} returns the {{.Display}} use cases.
+func New{{.Svc}}({{range $i, $p := .Ports}}{{if $i}}, {{end}}{{$p.Field}} {{$p.Type}}{{end}}) *{{.Svc}} {
+	return &{{.Svc}}{ {{- range $i, $p := .Ports}}{{if $i}}, {{end}}{{$p.Field}}: {{$p.Field}}{{end -}} }
+}
+{{- end}}

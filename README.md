@@ -31,6 +31,8 @@ make up && make run-api   # Postgres, Redis, Kafka, Jaeger in Docker; API on :80
 - Postgres with sqlc and goose migrations; unit tests with in-memory fakes, integration and
   end-to-end tests with testcontainers.
 - Plain dependency injection: everything is wired in `main.go`, mistakes fail at compile time.
+- `hexgen`, a code generator for new use cases, repositories and handlers (HTTP, Connect,
+  consumer, cron), with their tests: `make new ARGS="usecase payments.Refund"`.
 - Built on [go-corekit](https://github.com/AndreeJait/go-corekit) ports and adapters.
 - `AGENTS.md` and agent skills, so AI coding agents follow the same layers you do.
 

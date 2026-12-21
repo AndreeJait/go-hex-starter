@@ -1,0 +1,31 @@
+{{- with .D -}}
+package cron
+
+import (
+	"context"
+	"log/slog"
+	"time"
+
+	"github.com/AndreeJait/go-corekit/scheduler"
+
+	"{{$.Module}}/internal/core/domain"
+	"{{$.Module}}/internal/core/service"
+)
+
+// {{.Name}} returns the job "{{.JobName}}": it runs {{.Display}} on
+// every tick of every.
+func {{.Name}}(svc *service.{{.Svc}}, every scheduler.Schedule{{.Params}}, log *slog.Logger) scheduler.Job {
+	return scheduler.Job{
+		Name:     "{{.JobName}}",
+		Schedule: every,
+		Run: func(ctx context.Context) error {
+			{{.Assign}} svc.{{.Method}}(ctx{{.CallArgs}})
+			if err != nil {
+				return err
+			}
+			log.InfoContext(ctx, "{{.JobName}} done"{{if .LogOut}}, "result", out{{end}})
+			return nil
+		},
+	}
+}
+{{- end}}

@@ -1,0 +1,19 @@
+{{- with .D -}}
+-- name: Create{{.Entity}} :exec
+INSERT INTO {{.Table}} ({{.Columns}})
+VALUES ({{.Placeholders}});
+
+-- name: Get{{.Entity}} :one
+SELECT {{.Columns}}
+FROM {{.Table}}
+WHERE id = $1;
+
+-- name: Update{{.Entity}} :execrows
+UPDATE {{.Table}}
+SET {{.SetList}}
+WHERE id = $1;
+
+-- name: Delete{{.Entity}} :execrows
+DELETE FROM {{.Table}}
+WHERE id = $1;
+{{end}}

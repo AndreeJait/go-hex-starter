@@ -1,0 +1,13 @@
+{{- with .D -}}
+package domain
+
+import "time"
+
+// {{.Entity}} TODO: say what a {{.Display}} is and which rules it keeps.
+// Put the rules in methods and constructors here, not in the service.
+type {{.Entity}} struct {
+{{- range .Fields}}
+	{{.Name}} {{.GoType}}
+{{- end}}
+}
+{{- end}}

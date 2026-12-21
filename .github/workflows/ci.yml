@@ -97,6 +97,16 @@ jobs:
           go-version: stable
       - run: make e2e
 
+  # Every hexgen command's output regenerates, builds, passes lint and tests.
+  hexgen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+      - run: scripts/hexgen-check.sh
+
   # A service made with gonew builds, passes its tests and regenerates (H9).
   gonew:
     runs-on: ubuntu-latest

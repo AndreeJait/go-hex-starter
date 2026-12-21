@@ -73,4 +73,7 @@ Traces: <http://localhost:16686>. Health: `/livez` and `/readyz` on the API (`:8
 | `db/queries/*.sql` or `db/migrations/*.sql` | `make generate` (sqlc) |
 | `api/proto/**/*.proto` | `make generate` (buf) |
 
+To add a use case, a repository or a handler, start from generated code:
+[Generate code with hexgen](guides/generate-code.md).
+
 CI fails if the generated code is not up to date.

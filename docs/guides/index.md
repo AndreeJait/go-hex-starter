@@ -3,6 +3,7 @@
 Short recipes. Each swap guide was done on a branch of the template and checked with the full test
 suite, including the end-to-end test.
 
+- [Generate code with hexgen](generate-code.md): a use case, a repository or a handler, with tests
 - [Swap net/http for Gin or Echo](swap-http.md)
 - [Swap Kafka for NATS JetStream](swap-broker.md)
 - [Swap Postgres for MySQL](swap-database.md)

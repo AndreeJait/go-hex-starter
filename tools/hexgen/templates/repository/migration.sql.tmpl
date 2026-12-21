@@ -1,0 +1,11 @@
+{{- with .D -}}
+-- +goose Up
+CREATE TABLE {{.Table}} (
+{{- range $i, $f := .Fields}}{{if $i}},{{end}}
+    {{$f.Column}} {{$f.SQLType}}{{if eq $f.Name "ID"}} PRIMARY KEY{{else}} NOT NULL{{end}}
+{{- end}}
+);
+
+-- +goose Down
+DROP TABLE {{.Table}};
+{{end}}
