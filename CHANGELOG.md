@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/AndreeJait/go-hex-starter/compare/v0.1.0...v0.2.0) (2026-12-21)
+
+
+### Features
+
+* add hexgen code generator ([#3](https://github.com/AndreeJait/go-hex-starter/issues/3)) ([f3fc808](https://github.com/AndreeJait/go-hex-starter/commit/f3fc80833f4a4f5f9d04130d2eca85f0ba0db0ab))
+
 ## 0.1.0 (2026-12-11)
 
 ### Upgrade notes
