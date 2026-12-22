@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/AndreeJait/go-hex-starter/compare/v0.2.0...v0.3.0) (2026-12-22)
+
+
+### Features
+
+* add AGENTS.md and agent skills ([#6](https://github.com/AndreeJait/go-hex-starter/issues/6)) ([2f136fe](https://github.com/AndreeJait/go-hex-starter/commit/2f136feaa75ad808aaf032b41d413168727d81a0))
+
 ## [0.2.0](https://github.com/AndreeJait/go-hex-starter/compare/v0.1.0...v0.2.0) (2026-12-21)
 
 
