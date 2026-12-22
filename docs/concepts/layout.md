@@ -32,6 +32,8 @@ db/
 test/e2e/                end-to-end test of the built binaries (make e2e)
 tools/hexgen/            code generator for use cases, repositories and handlers (make new)
 docs/                    this site
+AGENTS.md                rules for coding agents
+.agents/skills/          step-by-step skills for agents (SKILL.md)
 ```
 
 ## Rules
