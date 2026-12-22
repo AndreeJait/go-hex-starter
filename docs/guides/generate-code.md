@@ -63,6 +63,28 @@ is created too.
 The method is a stub that returns an error. Add the fields, write the method, then replace the
 generated test: it checks the stub, so it fails once the method works. That is on purpose.
 
+Add the fields **before** step 3: the handlers are built from them. For this example:
+
+```go
+// internal/core/service/payments_capture.go
+type PaymentsCaptureInput struct {
+	ID string // filled from {id} in the route
+}
+
+type PaymentsCaptureResult struct {
+	ID     string
+	Status string
+}
+
+// internal/core/service/payments_refund.go
+type PaymentsRefundInput struct {
+	ID     string
+	Reason string
+}
+```
+
+With no fields, step 3 stops with `-route: wildcard {id} matches no input field`.
+
 ### 3. Handlers
 
 Each handler calls one use case and maps its input and result fields:

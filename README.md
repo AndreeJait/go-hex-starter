@@ -7,21 +7,30 @@
 A Go project template built on hexagonal architecture (ports & adapters), with DI and agent skills,
 ready to grow with your service.
 
-> **Status: early (v0).** The template runs end to end (API, worker, scheduler); guides and agent
-> skills are still being added. See the [docs](https://andreejait.github.io/go-hex-starter/).
+> **Status: early (v0).** The template runs end to end (API, worker, scheduler). The layout can
+> still change between minor versions; each release's CHANGELOG has upgrade notes.
 
 ## Start a new service
 
+You need Go 1.26+, Docker and make.
+
 ```sh
 go run golang.org/x/tools/cmd/gonew@latest github.com/AndreeJait/go-hex-starter example.com/my-service
+cd my-service
+make up         # Postgres, Redis, Kafka and Jaeger in Docker, then migrations
+make run-api    # API on :8080
 ```
 
-Or click **Use this template** on GitHub. Then follow
-[Getting started](https://andreejait.github.io/go-hex-starter/getting-started/):
+In a second terminal:
 
 ```sh
-make up && make run-api   # Postgres, Redis, Kafka, Jaeger in Docker; API on :8080
+curl -s -XPOST localhost:8080/v1/orders -H 'content-type: application/json' \
+  -d '{"customer_id":"c1","amount_cents":1250,"currency":"USD"}'
 ```
+
+Or click **Use this template** on GitHub. Next steps (renaming the module in `.golangci.yml`, the
+worker and the scheduler) are in
+[Getting started](https://andreejait.github.io/go-hex-starter/getting-started/).
 
 ## What you get
 
