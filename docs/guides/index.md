@@ -4,8 +4,10 @@ Short recipes. Each swap guide was done on a branch of the template and checked 
 suite, including the end-to-end test.
 
 - [Generate code with hexgen](generate-code.md): a use case, a repository or a handler, with tests
+- [Work with coding agents](agents.md): `AGENTS.md` and the skills in `.agents/skills`
 - [Swap net/http for Gin or Echo](swap-http.md)
 - [Swap Kafka for NATS JetStream](swap-broker.md)
 - [Swap Postgres for MySQL](swap-database.md)
 
-*Planned:* add a use case, add an outbound adapter, add an entrypoint, write tests with fakes.
+Adding a use case, an outbound adapter or an entry point, and writing tests, are covered by the
+[generate code](generate-code.md) guide and the [agent skills](agents.md).
