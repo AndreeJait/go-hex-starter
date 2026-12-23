@@ -67,4 +67,5 @@ nav:
       - "0005 release-please": adr/0005-release-please.md
       - "0006 Dependency rule checks": adr/0006-dependency-rule-checks.md
       - "0007 Instructions for agents": adr/0007-agent-instructions.md
+      - "0008 Use-case spans": adr/0008-use-case-spans.md
   - Contributing: contributing.md

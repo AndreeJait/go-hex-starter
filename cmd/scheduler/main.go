@@ -25,6 +25,7 @@ import (
 	"github.com/AndreeJait/go-hex-starter/internal/adapter/inbound/cron"
 	"github.com/AndreeJait/go-hex-starter/internal/adapter/outbound/events"
 	"github.com/AndreeJait/go-hex-starter/internal/adapter/outbound/postgres"
+	"github.com/AndreeJait/go-hex-starter/internal/adapter/outbound/tracing"
 	"github.com/AndreeJait/go-hex-starter/internal/core/service"
 	"github.com/AndreeJait/go-hex-starter/internal/platform"
 )
@@ -80,7 +81,7 @@ func run(ctx context.Context) error {
 	pub := events.NewPublisher(otelkit.Publisher(outbox.NewPublisher(outboxpg.New(txm))))
 
 	// Core.
-	orders := service.NewOrders(postgres.NewOrders(txm), pub, txm)
+	orders := service.NewOrders(postgres.NewOrders(txm), pub, txm, service.WithTracer(tracing.New()))
 
 	// Inbound adapters.
 	sched := memory.NewScheduler(memory.WithLocker(schedredis.New(rdb)), memory.WithLogger(log))

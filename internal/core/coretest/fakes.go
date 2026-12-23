@@ -8,6 +8,7 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"log/slog"
 	"slices"
 	"sync"
 	"time"
@@ -20,6 +21,7 @@ var (
 	_ service.OrderRepository = (*Orders)(nil)
 	_ service.EventPublisher  = (*Events)(nil)
 	_ service.Transactor      = Tx{}
+	_ service.Tracer          = (*Tracer)(nil)
 )
 
 // Orders is an in-memory OrderRepository. Set Err to make every call fail.
@@ -163,4 +165,48 @@ func IDs() func() string {
 		n++
 		return fmt.Sprintf("id-%d", n)
 	}
+}
+
+// Tracer is a service.Tracer that records ended spans, for tests that check
+// a use case reports its span and error.
+type Tracer struct {
+	mu    sync.Mutex
+	spans []EndedSpan
+}
+
+// EndedSpan is a span recorded by Tracer. Parent is the name of the span
+// that was in the context when it started, or "".
+type EndedSpan struct {
+	Name, Parent string
+	Attrs        []slog.Attr
+	Err          error
+}
+
+type spanKey struct{}
+
+// Start implements service.Tracer.
+func (t *Tracer) Start(ctx context.Context, name string) (context.Context, service.Span) {
+	parent, _ := ctx.Value(spanKey{}).(string)
+	return context.WithValue(ctx, spanKey{}, name), &fakeSpan{t: t, name: name, parent: parent}
+}
+
+// Spans returns the ended spans, in the order they ended.
+func (t *Tracer) Spans() []EndedSpan {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return slices.Clone(t.spans)
+}
+
+type fakeSpan struct {
+	t            *Tracer
+	name, parent string
+	attrs        []slog.Attr
+}
+
+func (s *fakeSpan) Set(a slog.Attr) { s.attrs = append(s.attrs, a) }
+
+func (s *fakeSpan) End(err error) {
+	s.t.mu.Lock()
+	defer s.t.mu.Unlock()
+	s.t.spans = append(s.t.spans, EndedSpan{Name: s.name, Parent: s.parent, Attrs: s.attrs, Err: err})
 }
