@@ -71,7 +71,8 @@ func run(ctx context.Context) error {
 	pub := events.NewPublisher(otelkit.Publisher(outbox.NewPublisher(outboxpg.New(txm))))
 
 	// Core.
-	orders := service.NewOrders(postgres.NewOrders(txm), pub, txm, service.WithTracer(tracing.New()))
+	orders := service.NewOrders(postgres.NewOrders(txm), pub, txm)
+	orders.SetTracer(tracing.New())
 
 	// Inbound adapters.
 	hc := health.New()

@@ -43,7 +43,9 @@ tools/hexgen               code generator (make new)
    another service), define an interface in `internal/core/service`, write an in-memory fake in
    `internal/core/coretest`, and implement it in `internal/adapter/outbound/...`. The clock and ID
    generator are not ports: `service.Orders` takes them as options (`WithClock`, `WithIDs`) and
-   tests set fixed values.
+   tests set fixed values. Tracing is a port: services embed `spans`, every use case starts with
+   `ctx, span := s.startSpan(ctx, "<Service>.<Method>")` and `defer func() { span.End(err) }()`
+   (named result `err`), and `cmd/*` call `SetTracer(tracing.New())` (ADR 0008).
 3. **No input-port interfaces.** Inbound adapters call the concrete service (`*service.Orders`),
    not an interface in front of it (ADR 0002). Test them with the real service and the fakes.
 4. **Wire by hand** in `cmd/<app>/main.go`: outbound adapters, then the core, then inbound

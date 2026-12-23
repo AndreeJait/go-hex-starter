@@ -60,6 +60,12 @@ Each `<service>.<Method>` creates one file with the method, its input and result
 (`PaymentsCaptureInput`, `PaymentsCaptureResult`) and a test. If the service does not exist yet, it
 is created too.
 
+Services hexgen creates embed `spans`, and each generated method starts a span named
+`Payments.Capture` and ends it with the method's error. The span sits in the trace between the
+handler and the SQL (ADR 0008). Keep those two lines when you write the method. To trace a
+service, wire it with `payments.SetTracer(tracing.New())`, as hexgen prints. A use case added to a
+hand-written service that does not embed `spans` gets no span, and hexgen says so.
+
 The method is a stub that returns an error. Add the fields, write the method, then replace the
 generated test: it checks the stub, so it fails once the method works. That is on purpose.
 

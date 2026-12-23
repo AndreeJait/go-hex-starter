@@ -5,6 +5,9 @@ package service
 //
 //	go run ./tools/hexgen usecase {{.Arg}}.<Method>
 type {{.Svc}} struct {
+{{- if .Spans}}
+	spans // use-case spans; cmd/* call SetTracer
+{{- end}}
 {{- range .Ports}}
 	{{.Field}} {{.Type}}
 {{- end}}

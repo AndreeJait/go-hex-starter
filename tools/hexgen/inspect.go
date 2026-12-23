@@ -100,6 +100,24 @@ func (pk *pkg) isInterface(name string) bool {
 	return ok
 }
 
+// embeds reports whether struct typ has an embedded field of type name.
+func (pk *pkg) embeds(typ, name string) bool {
+	ts := pk.types[typ]
+	if ts == nil {
+		return false
+	}
+	st, ok := ts.Type.(*ast.StructType)
+	if !ok || st.Fields == nil {
+		return false
+	}
+	for _, f := range st.Fields.List {
+		if id, ok := f.Type.(*ast.Ident); ok && len(f.Names) == 0 && id.Name == name {
+			return true
+		}
+	}
+	return false
+}
+
 // recvName is the receiver name the type's methods use, "s" by default.
 func (pk *pkg) recvName(typ string) string {
 	for _, m := range pk.methods[typ] {

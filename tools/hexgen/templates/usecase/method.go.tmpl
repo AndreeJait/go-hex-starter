@@ -20,7 +20,13 @@ type {{.Out}} struct {
 //
 // Return domain errors (wrapped with fmt.Errorf("%w: ...")) for the cases a
 // client can fix: the inbound adapters turn them into status codes.
+{{- if .Spans}}
+func ({{.Recv}} *{{.Svc}}) {{.Method}}(ctx context.Context, in {{.In}}) (_ {{.Out}}, err error) {
+	ctx, span := {{.Recv}}.startSpan(ctx, "{{.Svc}}.{{.Method}}")
+	defer func() { span.End(err) }()
+{{- else}}
 func ({{.Recv}} *{{.Svc}}) {{.Method}}(ctx context.Context, in {{.In}}) ({{.Out}}, error) {
+{{- end}}
 	if err := ctx.Err(); err != nil {
 		return {{.Out}}{}, err
 	}

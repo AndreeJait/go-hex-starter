@@ -14,8 +14,7 @@ import (
 func TestUseCasesEndTheirSpan(t *testing.T) {
 	f := newFixture()
 	tr := &coretest.Tracer{}
-	f.svc = service.NewOrders(f.repo, f.events, coretest.Tx{},
-		service.WithClock(f.clock.Now), service.WithIDs(coretest.IDs()), service.WithTracer(tr))
+	f.svc.SetTracer(tr)
 	ctx := context.Background()
 
 	o, err := f.svc.Create(ctx, service.CreateOrder{CustomerID: "c", AmountCents: 1, Currency: "USD"})

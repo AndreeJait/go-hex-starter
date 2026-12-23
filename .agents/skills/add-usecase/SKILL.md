@@ -29,6 +29,11 @@ Docs: `docs/guides/generate-code.md` (step 2), `docs/concepts/hexagonal.md`, ADR
    (`domain.Status`, `time.Time`), not transport types.
 
 4. **Write the method.**
+   - Keep the two span lines hexgen wrote at the top, and the named result `err` they need:
+     `ctx, span := s.startSpan(ctx, "Payments.Refund")` and `defer func() { span.End(err) }()`.
+     Pass that `ctx` on, so SQL and publish calls become child spans. Add an id with
+     `span.Set(slog.String("payment.id", id))`, never secrets or personal data. A hand-written use
+     case does the same. A service struct embeds `spans` to have `startSpan` (ADR 0008).
    - Check `ctx.Err()` first (the stub does).
    - Validate input; return `fmt.Errorf("%w: amount must be positive", domain.ErrInvalid)`.
      The text after `%w: ` is shown to clients; keep it short and safe.
@@ -49,7 +54,7 @@ Docs: `docs/guides/generate-code.md` (step 2), `docs/concepts/hexagonal.md`, ADR
    `ErrInvalid`, `ErrNotFound`, `ErrConflict`, and that the event was (or was not) published.
 
 6. **Expose it** if asked: `add-entrypoint`. For a new service, wire it in `cmd/<app>/main.go`
-   with the lines hexgen printed.
+   with the lines hexgen printed, including `<svc>.SetTracer(tracing.New())`.
 
 ## Done when
 

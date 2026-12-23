@@ -84,7 +84,8 @@ func run(ctx context.Context) error {
 	pub := events.NewPublisher(otelkit.Publisher(outbox.NewPublisher(outboxStore)))
 
 	// Core.
-	orders := service.NewOrders(postgres.NewOrders(txm), pub, txm, service.WithTracer(tracing.New()))
+	orders := service.NewOrders(postgres.NewOrders(txm), pub, txm)
+	orders.SetTracer(tracing.New())
 
 	// Inbound adapters. The first middleware is the outermost.
 	handle := pubsub.Chain(consumer.ConfirmOrders(orders),

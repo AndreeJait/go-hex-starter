@@ -290,3 +290,77 @@ func f(ctx context.Context) error { _ = pgx.ErrNoRows; return ctx.Err() }
 		t.Fatalf("empty lines left in the import block:\n%s", s)
 	}
 }
+
+// withSpans adds the core's spans type and embeds it in Items, as in the
+// template.
+func withSpans(t *testing.T, dir string) {
+	t.Helper()
+	p := filepath.Join(dir, "internal/core/service/items.go")
+	b, err := os.ReadFile(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := strings.Replace(string(b), "type Items struct{ store Store }", "type Items struct {\n\tspans\n\tstore Store\n}", 1)
+	src += "\ntype spans struct{}\n"
+	if err := os.WriteFile(p, []byte(src), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestUsecaseSpan(t *testing.T) {
+	dir := newProject(t)
+	withSpans(t, dir)
+	out, err := hexgen(t, dir, "usecase", "items.Remove")
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := read(t, dir, "internal/core/service/items_remove.go")
+	for _, want := range []string{
+		"func (s *Items) Remove(ctx context.Context, in ItemsRemoveInput) (_ ItemsRemoveResult, err error) {",
+		`ctx, span := s.startSpan(ctx, "Items.Remove")`,
+		"defer func() { span.End(err) }()",
+	} {
+		if !strings.Contains(src, want) {
+			t.Errorf("method lacks %q:\n%s", want, src)
+		}
+	}
+	if strings.Contains(out, "does not embed spans") {
+		t.Errorf("output:\n%s", out)
+	}
+
+	// A new service embeds spans, its first use case starts one, and the
+	// wiring note sets the tracer.
+	out, err = hexgen(t, dir, "usecase", "carts.Checkout")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if svc := read(t, dir, "internal/core/service/carts.go"); !strings.Contains(svc, "\tspans // use-case spans") {
+		t.Errorf("service:\n%s", svc)
+	}
+	if m := read(t, dir, "internal/core/service/carts_checkout.go"); !strings.Contains(m, `s.startSpan(ctx, "Carts.Checkout")`) {
+		t.Errorf("method:\n%s", m)
+	}
+	if !strings.Contains(out, "carts.SetTracer(tracing.New())") {
+		t.Errorf("output lacks the SetTracer wiring:\n%s", out)
+	}
+}
+
+func TestUsecaseNoSpans(t *testing.T) {
+	dir := newProject(t) // no spans type: nothing to embed or start
+	out, err := hexgen(t, dir, "usecase", "items.Remove")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if src := read(t, dir, "internal/core/service/items_remove.go"); strings.Contains(src, "startSpan") {
+		t.Errorf("method starts a span without spans:\n%s", src)
+	}
+	if !strings.Contains(out, "Items does not embed spans") {
+		t.Errorf("output lacks the hint:\n%s", out)
+	}
+	if _, err := hexgen(t, dir, "usecase", "carts"); err != nil {
+		t.Fatal(err)
+	}
+	if svc := read(t, dir, "internal/core/service/carts.go"); strings.Contains(svc, "spans") {
+		t.Errorf("service embeds spans that do not exist:\n%s", svc)
+	}
+}

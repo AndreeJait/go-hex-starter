@@ -99,6 +99,40 @@ gen handler http stock.Release -route "DELETE /v1/stock/{id}"
 gen handler consumer stock.Reserve
 gen handler cron stock.Count
 
+# Generated use cases start a span: the generated Payments.Capture shows up
+# in an OpenTelemetry trace with its (stub) error. The hand-written Stock
+# has no spans, so its generated code starts none.
+cat > internal/adapter/outbound/tracing/hexgen_span_test.go <<'EOF'
+package tracing_test
+
+import (
+	"testing"
+
+	"go.opentelemetry.io/otel/codes"
+
+	"MODULE/internal/adapter/outbound/tracing"
+	"MODULE/internal/core/service"
+)
+
+func TestGeneratedUseCaseSpan(t *testing.T) {
+	exp := setup(t)
+	svc := &service.Payments{}
+	svc.SetTracer(tracing.New())
+	if _, err := svc.Capture(t.Context(), service.PaymentsCaptureInput{}); err == nil {
+		t.Fatal("want the stub error")
+	}
+	spans := exp.GetSpans()
+	if len(spans) != 1 || spans[0].Name != "Payments.Capture" || spans[0].Status.Code != codes.Error {
+		t.Fatalf("got %+v, want one failed Payments.Capture span", spans)
+	}
+}
+EOF
+sed -i "s#MODULE/#$(go list -m)/#" internal/adapter/outbound/tracing/hexgen_span_test.go
+if grep -rq startSpan internal/core/service/stock.go; then
+  echo "hexgen started a span in a service without spans" >&2
+  exit 1
+fi
+
 # hexgen never overwrites.
 if go run ./tools/hexgen usecase payments.Capture 2>/dev/null; then
   echo "hexgen overwrote an existing use case" >&2
