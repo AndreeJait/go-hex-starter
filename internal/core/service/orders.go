@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/AndreeJait/go-hex-starter/internal/core/domain"
@@ -15,6 +16,7 @@ type Orders struct {
 	repo   OrderRepository
 	events EventPublisher
 	tx     Transactor
+	tracer Tracer
 	now    func() time.Time
 	newID  func() string
 }
@@ -29,12 +31,16 @@ func WithClock(now func() time.Time) Option { return func(s *Orders) { s.now = n
 // WithIDs sets the id generator. The default returns random 26-character ids.
 func WithIDs(newID func() string) Option { return func(s *Orders) { s.newID = newID } }
 
+// WithTracer sets the tracer for use-case spans. The default is NoopTracer.
+func WithTracer(t Tracer) Option { return func(s *Orders) { s.tracer = t } }
+
 // NewOrders returns the order use cases.
 func NewOrders(repo OrderRepository, events EventPublisher, tx Transactor, opts ...Option) *Orders {
 	s := &Orders{
 		repo:   repo,
 		events: events,
 		tx:     tx,
+		tracer: NoopTracer{},
 		now:    func() time.Time { return time.Now().UTC().Truncate(time.Microsecond) },
 		newID:  rand.Text,
 	}
@@ -53,7 +59,9 @@ type CreateOrder struct {
 
 // Create saves a new pending order and publishes OrderCreated in the same
 // transaction.
-func (s *Orders) Create(ctx context.Context, in CreateOrder) (domain.Order, error) {
+func (s *Orders) Create(ctx context.Context, in CreateOrder) (_ domain.Order, err error) {
+	ctx, span := s.tracer.Start(ctx, "Orders.Create")
+	defer func() { span.End(err) }()
 	o, err := domain.NewOrder(s.newID(), in.CustomerID, in.AmountCents, in.Currency, s.now())
 	if err != nil {
 		return domain.Order{}, err
@@ -74,7 +82,14 @@ func (s *Orders) Create(ctx context.Context, in CreateOrder) (domain.Order, erro
 }
 
 // Get returns an order by id.
-func (s *Orders) Get(ctx context.Context, id string) (domain.Order, error) {
+func (s *Orders) Get(ctx context.Context, id string) (_ domain.Order, err error) {
+	ctx, span := s.tracer.Start(ctx, "Orders.Get")
+	span.Set(slog.String("order.id", id))
+	defer func() { span.End(err) }()
+	return s.get(ctx, id)
+}
+
+func (s *Orders) get(ctx context.Context, id string) (domain.Order, error) {
 	if id == "" {
 		return domain.Order{}, fmt.Errorf("%w: order id is empty", domain.ErrNotFound)
 	}
@@ -82,13 +97,19 @@ func (s *Orders) Get(ctx context.Context, id string) (domain.Order, error) {
 }
 
 // Cancel cancels a pending order.
-func (s *Orders) Cancel(ctx context.Context, id string) (domain.Order, error) {
+func (s *Orders) Cancel(ctx context.Context, id string) (_ domain.Order, err error) {
+	ctx, span := s.tracer.Start(ctx, "Orders.Cancel")
+	span.Set(slog.String("order.id", id))
+	defer func() { span.End(err) }()
 	return s.change(ctx, id, (*domain.Order).Cancel)
 }
 
 // Confirm confirms a pending order. Confirming a confirmed order returns it
 // unchanged, so a redelivered event is harmless.
-func (s *Orders) Confirm(ctx context.Context, id string) (domain.Order, error) {
+func (s *Orders) Confirm(ctx context.Context, id string) (_ domain.Order, err error) {
+	ctx, span := s.tracer.Start(ctx, "Orders.Confirm")
+	span.Set(slog.String("order.id", id))
+	defer func() { span.End(err) }()
 	o, err := s.change(ctx, id, (*domain.Order).Confirm)
 	if errors.Is(err, domain.ErrConflict) && o.Status == domain.StatusConfirmed {
 		return o, nil
@@ -99,7 +120,7 @@ func (s *Orders) Confirm(ctx context.Context, id string) (domain.Order, error) {
 // change loads the order, applies fn and saves the new status if no one
 // changed it in between. On a conflict it returns the stored order too.
 func (s *Orders) change(ctx context.Context, id string, fn func(*domain.Order, time.Time) error) (domain.Order, error) {
-	o, err := s.Get(ctx, id)
+	o, err := s.get(ctx, id)
 	if err != nil {
 		return domain.Order{}, err
 	}
@@ -122,7 +143,9 @@ func (s *Orders) change(ctx context.Context, id string, fn func(*domain.Order, t
 // ExpirePending cancels up to limit pending orders older than maxAge and
 // returns how many it cancelled. Orders confirmed or cancelled meanwhile are
 // skipped.
-func (s *Orders) ExpirePending(ctx context.Context, maxAge time.Duration, limit int) (int, error) {
+func (s *Orders) ExpirePending(ctx context.Context, maxAge time.Duration, limit int) (_ int, err error) {
+	ctx, span := s.tracer.Start(ctx, "Orders.ExpirePending")
+	defer func() { span.End(err) }()
 	now := s.now()
 	list, err := s.repo.ListPendingBefore(ctx, now.Add(-maxAge), limit)
 	if err != nil {
