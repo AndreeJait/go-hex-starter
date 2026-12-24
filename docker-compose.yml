@@ -32,15 +32,51 @@ services:
       interval: 5s
       retries: 30
 
+  # Telemetry: services send OTLP to the Collector on localhost:4318; it
+  # passes traces to Jaeger and metrics to Prometheus. Grafana (dashboards)
+  # starts with: docker compose --profile grafana up -d
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.167.0
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes: ["./observability/otel-collector.yaml:/etc/otelcol/config.yaml:ro"]
+    ports: ["127.0.0.1:4318:4318"] # OTLP/HTTP
+    depends_on: [jaeger, prometheus]
+    # The image has no shell, so compose cannot check its health_check
+    # extension; make up waits for Jaeger and Prometheus instead.
+
   jaeger: # traces: http://localhost:16686
     image: jaegertracing/jaeger:2.11.0
-    ports:
-      - "127.0.0.1:16686:16686" # UI
-      - "127.0.0.1:4318:4318"   # OTLP/HTTP
+    ports: ["127.0.0.1:16686:16686"] # UI and query API
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:16686"]
       interval: 2s
       retries: 30
+
+  prometheus: # metrics: http://localhost:9090
+    image: prom/prometheus:v3.17.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --web.enable-otlp-receiver # the Collector pushes to /api/v1/otlp
+    volumes: ["./observability/prometheus.yaml:/etc/prometheus/prometheus.yml:ro"]
+    ports: ["127.0.0.1:9090:9090"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9090/-/ready"]
+      interval: 2s
+      retries: 30
+
+  grafana: # dashboards: http://localhost:3000 (no login)
+    profiles: [grafana]
+    image: grafana/grafana:13.4.1
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+    volumes:
+      - ./observability/grafana/datasources.yaml:/etc/grafana/provisioning/datasources/datasources.yaml:ro
+      - ./observability/grafana/dashboards.yaml:/etc/grafana/provisioning/dashboards/dashboards.yaml:ro
+      - ./observability/grafana/red.json:/var/lib/grafana/dashboards/red.json:ro
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [prometheus, jaeger]
 
 volumes:
   postgres:

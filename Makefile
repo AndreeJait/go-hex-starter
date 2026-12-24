@@ -42,7 +42,7 @@ test-short: ## Unit tests only, no Docker
 	go test -race -count=1 -short ./...
 
 .PHONY: up
-up: ## Start Postgres, Redis, Kafka and Jaeger, then apply migrations
+up: ## Start Postgres, Redis, Kafka, Collector, Jaeger and Prometheus, then apply migrations
 	docker compose up -d --wait
 	go run ./cmd/migrate up
 

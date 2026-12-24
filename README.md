@@ -17,7 +17,7 @@ You need Go 1.26+, Docker and make.
 ```sh
 go run golang.org/x/tools/cmd/gonew@latest github.com/AndreeJait/go-hex-starter example.com/my-service
 cd my-service
-make up         # Postgres, Redis, Kafka and Jaeger in Docker, then migrations
+make up         # Postgres, Redis, Kafka, Collector, Jaeger and Prometheus in Docker, then migrations
 make run-api    # API on :8080
 ```
 
@@ -37,6 +37,7 @@ worker and the scheduler) are in
 - Hexagonal layout: business code in the core, technology in adapters.
 - An example `orders` service: JSON/HTTP and gRPC/Connect API, a Kafka consumer, a scheduled job.
 - Events sent with a transactional outbox; one trace from the API request to the consumer.
+- Traces in Jaeger and rate, errors and duration metrics in Prometheus, with a Grafana dashboard.
 - Postgres with sqlc and goose migrations; unit tests with in-memory fakes, integration and
   end-to-end tests with testcontainers.
 - Plain dependency injection: everything is wired in `main.go`, mistakes fail at compile time.

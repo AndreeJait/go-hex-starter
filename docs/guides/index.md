@@ -5,6 +5,7 @@ suite, including the end-to-end test.
 
 - [Generate code with hexgen](generate-code.md): a use case, a repository or a handler, with tests
 - [Work with coding agents](agents.md): `AGENTS.md` and the skills in `.agents/skills`
+- [Tracing and metrics](tracing-and-metrics.md): find a failing request's trace, read the metrics, keep new code traced
 - [Swap net/http for Gin or Echo](swap-http.md)
 - [Swap Kafka for NATS JetStream](swap-broker.md)
 - [Swap Postgres for MySQL](swap-database.md)

@@ -30,7 +30,7 @@ Then change the module path in two places gonew does not touch:
 ## Run it locally
 
 ```sh
-make up            # Postgres, Redis, Kafka and Jaeger in Docker, then migrations
+make up            # Postgres, Redis, Kafka, Collector, Jaeger and Prometheus in Docker, then migrations
 make run-api       # :8080
 make run-worker    # in a second terminal
 make run-scheduler # in a third terminal, optional
@@ -53,8 +53,10 @@ curl -s -XPOST localhost:8080/orders.v1.OrderService/GetOrder \
   -H 'content-type: application/json' -d '{"id":"<id>"}'
 ```
 
-Traces: <http://localhost:16686>. Health: `/livez` and `/readyz` on the API (`:8080`), the worker
-(`:8081`) and the scheduler (`:8082`).
+Traces: <http://localhost:16686>. Metrics: <http://localhost:9090>, or Grafana at
+<http://localhost:3000> after `docker compose --profile grafana up -d`. See
+[Tracing and metrics](guides/tracing-and-metrics.md). Health: `/livez` and `/readyz` on the API
+(`:8080`), the worker (`:8081`) and the scheduler (`:8082`).
 
 `make down` stops everything and deletes the data.
 

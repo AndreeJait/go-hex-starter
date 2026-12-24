@@ -107,8 +107,9 @@ func run(ctx context.Context) error {
 		return sub.Subscribe(ctx, eventsv1.TopicOrderCreated, handle)
 	}))
 	// The relay sends what the API saved in the outbox. Several workers may
-	// run it; each message is taken by one.
-	a.Add("outbox-relay", outbox.NewRelay(outboxStore, kafkaPub,
+	// run it; each message is taken by one. otelkit.OutboxStore traces each
+	// batch and reports corekit.outbox.pending.
+	a.Add("outbox-relay", outbox.NewRelay(otelkit.OutboxStore(outboxStore), kafkaPub,
 		outbox.WithInterval(cfg.RelayInterval), outbox.WithLogger(log)))
 
 	hc := health.New()

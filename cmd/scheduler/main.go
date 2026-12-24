@@ -10,7 +10,9 @@ import (
 	"time"
 
 	"github.com/exaring/otelpgx"
+	"github.com/redis/go-redis/extra/redisotel/v9"
 	goredis "github.com/redis/go-redis/v9"
+	"go.opentelemetry.io/otel"
 
 	"github.com/AndreeJait/go-corekit/health"
 	"github.com/AndreeJait/go-corekit/httpx"
@@ -78,6 +80,12 @@ func run(ctx context.Context) error {
 	}
 	rdb := goredis.NewClient(redisOpts)
 	a.OnStop("redis", func(context.Context) error { return rdb.Close() })
+	// Redis commands become spans inside the job's span. ChildSpansOnly
+	// drops the lock attempts made before a job starts, so each tick does
+	// not start a one-span trace.
+	if err := redisotel.InstrumentTracing(rdb, redisotel.WithTracerProvider(otelkit.ChildSpansOnly(otel.GetTracerProvider()))); err != nil {
+		return err
+	}
 	pub := events.NewPublisher(otelkit.Publisher(outbox.NewPublisher(outboxpg.New(txm))))
 
 	// Core.
@@ -85,8 +93,10 @@ func run(ctx context.Context) error {
 	orders.SetTracer(tracing.New())
 
 	// Inbound adapters.
-	sched := memory.NewScheduler(memory.WithLocker(schedredis.New(rdb)), memory.WithLogger(log))
-	if err := sched.Add(cron.ExpirePending(orders, every, cfg.ExpireAfter, cfg.ExpireBatch, log)); err != nil {
+	// otelkit.Job gives each run a span and corekit.job.duration;
+	// otelkit.Locker counts the ticks another instance ran (outcome skipped).
+	sched := memory.NewScheduler(memory.WithLocker(otelkit.Locker(schedredis.New(rdb))), memory.WithLogger(log))
+	if err := sched.Add(otelkit.Job(cron.ExpirePending(orders, every, cfg.ExpireAfter, cfg.ExpireBatch, log))); err != nil {
 		return err
 	}
 	a.Add("scheduler", sched)
