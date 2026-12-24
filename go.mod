@@ -5,12 +5,12 @@ go 1.26.0
 require (
 	connectrpc.com/connect v1.21.1
 	connectrpc.com/otelconnect v0.12.1
-	github.com/AndreeJait/go-corekit v0.3.0
+	github.com/AndreeJait/go-corekit v0.4.0
 	github.com/AndreeJait/go-corekit/idempotency/postgres v0.1.0
-	github.com/AndreeJait/go-corekit/otel v0.1.0
-	github.com/AndreeJait/go-corekit/outbox/postgres v0.1.0
+	github.com/AndreeJait/go-corekit/otel v0.2.0
+	github.com/AndreeJait/go-corekit/outbox/postgres v0.2.0
 	github.com/AndreeJait/go-corekit/pubsub/kafka v0.1.0
-	github.com/AndreeJait/go-corekit/rpc/connect v0.1.1
+	github.com/AndreeJait/go-corekit/rpc/connect v0.1.2
 	github.com/AndreeJait/go-corekit/scheduler/redis v0.1.0
 	github.com/AndreeJait/go-corekit/sql/migrate v0.1.0
 	github.com/AndreeJait/go-corekit/sql/postgres v0.2.0
