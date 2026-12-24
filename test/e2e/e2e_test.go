@@ -1,9 +1,10 @@
 //go:build e2e
 
-// Package e2e runs the built binaries against real Postgres, Kafka and Redis
-// (testcontainers) and checks what only the wiring in cmd/* can break:
-// an order created through the API is confirmed by the worker, in one trace,
-// and a job runs once per tick across two scheduler instances.
+// Package e2e runs the built binaries against real Postgres, Kafka, Redis
+// and Jaeger (testcontainers) and checks what only the wiring in cmd/* can
+// break: an order created through the API is confirmed by the worker, in one
+// trace; the trace id in an error response opens that request's trace in
+// Jaeger; and a job runs once per tick across two scheduler instances.
 //
 //	make e2e   # go test -tags e2e ./test/e2e/...
 package e2e
@@ -30,11 +31,13 @@ import (
 	tckafka "github.com/testcontainers/testcontainers-go/modules/kafka"
 	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
 	tcredis "github.com/testcontainers/testcontainers-go/modules/redis"
+	"github.com/testcontainers/testcontainers-go/wait"
 )
 
 var (
-	bin string   // folder with the built binaries
-	env []string // connection settings shared by all binaries
+	bin       string   // folder with the built binaries
+	env       []string // connection settings shared by all binaries
+	jaegerAPI string   // Jaeger query API base URL
 )
 
 func TestMain(m *testing.M) { os.Exit(run(m)) }
@@ -59,9 +62,12 @@ func run(m *testing.M) int {
 		pg                *tcpostgres.PostgresContainer
 		kc                *tckafka.KafkaContainer
 		rc                *tcredis.RedisContainer
+		jc                *testcontainers.DockerContainer
 		pgURL, redisURL   string
+		otlpURL           string
 		brokers           []string
 		pgErr, kErr, rErr error
+		jErr              error
 		wg                sync.WaitGroup
 	)
 	wg.Go(func() {
@@ -82,14 +88,25 @@ func run(m *testing.M) int {
 			redisURL, rErr = rc.ConnectionString(ctx)
 		}
 	})
+	wg.Go(func() {
+		jc, jErr = testcontainers.Run(ctx, "jaegertracing/jaeger:2.11.0",
+			testcontainers.WithExposedPorts("4318/tcp", "16686/tcp"),
+			testcontainers.WithWaitStrategy(wait.ForHTTP("/").WithPort("16686/tcp")))
+		if jErr == nil {
+			otlpURL, jErr = jc.PortEndpoint(ctx, "4318/tcp", "http")
+		}
+		if jErr == nil {
+			jaegerAPI, jErr = jc.PortEndpoint(ctx, "16686/tcp", "http")
+		}
+	})
 	wg.Wait()
 	defer func() {
-		for _, c := range []testcontainers.Container{pg, kc, rc} {
+		for _, c := range []testcontainers.Container{pg, kc, rc, jc} {
 			_ = testcontainers.TerminateContainer(c)
 		}
 	}()
-	if pgErr != nil || kErr != nil || rErr != nil {
-		log.Printf("start containers: postgres %v, kafka %v, redis %v", pgErr, kErr, rErr)
+	if pgErr != nil || kErr != nil || rErr != nil || jErr != nil {
+		log.Printf("start containers: postgres %v, kafka %v, redis %v, jaeger %v", pgErr, kErr, rErr, jErr)
 		return 1
 	}
 	env = []string{
@@ -98,8 +115,10 @@ func run(m *testing.M) int {
 		"KAFKA_AUTO_CREATE_TOPICS=true",
 		"REDIS_URL=" + redisURL,
 		"LOG_FORMAT=json",
-		"OTEL_TRACES_EXPORTER=none", // trace ids are still made and logged
-		"OTEL_METRICS_EXPORTER=none",
+		"OTEL_TRACES_EXPORTER=otlp",
+		"OTEL_EXPORTER_OTLP_ENDPOINT=" + otlpURL,
+		"OTEL_METRICS_EXPORTER=none",  // Jaeger takes traces only
+		"OTEL_BSP_SCHEDULE_DELAY=200", // send spans within 0.2 s, not 5 s
 	}
 	migrate := exec.CommandContext(ctx, filepath.Join(bin, "migrate"), "up")
 	migrate.Env = append(os.Environ(), env...)
@@ -283,6 +302,77 @@ func TestOrderIsConfirmedByWorkerInOneTrace(t *testing.T) {
 	if apiTrace == nil || apiTrace != workerTrace {
 		t.Fatalf("trace ids: api %v, worker %v; want the same trace", apiTrace, workerTrace)
 	}
+}
+
+// T9.6: the trace id in an error response opens the request's trace in
+// Jaeger, with the route-named HTTP span and the use case under it.
+func TestErrorTraceIDOpensTraceInJaeger(t *testing.T) {
+	apiAddr := freeAddr(t)
+	start(t, "api", "HTTP_ADDR="+apiAddr)
+	waitReady(t, apiAddr)
+
+	resp, err := get(t, "http://"+apiAddr+"/v1/orders/no-such-order")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var body struct {
+		Error struct {
+			TraceID string `json:"trace_id"`
+		}
+	}
+	_ = json.NewDecoder(resp.Body).Decode(&body)
+	resp.Body.Close()
+	traceID := body.Error.TraceID
+	if resp.StatusCode != http.StatusNotFound || len(traceID) != 32 || resp.Header.Get("X-Trace-ID") != traceID {
+		t.Fatalf("got %d, trace_id %q, X-Trace-ID %q; want 404 with the same 32-hex id in both",
+			resp.StatusCode, traceID, resp.Header.Get("X-Trace-ID"))
+	}
+
+	var spans []string
+	for deadline := time.Now().Add(20 * time.Second); time.Now().Before(deadline) && !containsAll(spans, "GET /v1/orders/{id}", "Orders.Get"); {
+		time.Sleep(250 * time.Millisecond)
+		spans = traceSpans(t, traceID)
+	}
+	if !containsAll(spans, "GET /v1/orders/{id}", "Orders.Get") {
+		t.Fatalf("trace %s in Jaeger has spans %v; want the route-named HTTP span and Orders.Get", traceID, spans)
+	}
+}
+
+// traceSpans returns the span names of a trace in Jaeger, or nil until it
+// is there.
+func traceSpans(t *testing.T, traceID string) []string {
+	t.Helper()
+	resp, err := get(t, jaegerAPI+"/api/traces/"+traceID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	var out struct {
+		Data []struct {
+			Spans []struct{ OperationName string } `json:"spans"`
+		} `json:"data"`
+	}
+	if resp.StatusCode != http.StatusOK || json.NewDecoder(resp.Body).Decode(&out) != nil || len(out.Data) == 0 {
+		return nil
+	}
+	var names []string
+	for _, s := range out.Data[0].Spans {
+		names = append(names, s.OperationName)
+	}
+	return names
+}
+
+func containsAll(have []string, want ...string) bool {
+	for _, w := range want {
+		found := false
+		for _, h := range have {
+			found = found || h == w
+		}
+		if !found {
+			return false
+		}
+	}
+	return true
 }
 
 func TestJobRunsOncePerTickAcrossInstances(t *testing.T) {
