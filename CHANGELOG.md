@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.4.0](https://github.com/AndreeJait/go-hex-starter/compare/v0.3.0...v0.4.0) (2026-12-24)
+
+
+### Features
+
+* add use-case spans through a core-owned tracing port ([d76e2ca](https://github.com/AndreeJait/go-hex-starter/commit/d76e2ca549a516c370f4dae37a5f71007beadcf7))
+* **hexgen:** generated use cases start a span ([88e37fb](https://github.com/AndreeJait/go-hex-starter/commit/88e37fbfeeda3ba5d16da27e06533f7e4623f99c))
+* metrics in Prometheus through an OpenTelemetry Collector ([44977e5](https://github.com/AndreeJait/go-hex-starter/commit/44977e5e6463ce358eae92942ddf2aad0fcef0ca))
+
+
+### Bug Fixes
+
+* **tracing:** read the tracer scope from the service package ([927ae4d](https://github.com/AndreeJait/go-hex-starter/commit/927ae4d5f16b07deae9a56c1644f4137616acd2a))
+
 ## [0.3.0](https://github.com/AndreeJait/go-hex-starter/compare/v0.2.0...v0.3.0) (2026-12-22)
 
 
