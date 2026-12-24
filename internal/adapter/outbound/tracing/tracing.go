@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"reflect"
 
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
@@ -17,7 +18,9 @@ import (
 	"github.com/AndreeJait/go-hex-starter/internal/core/service"
 )
 
-const scope = "github.com/AndreeJait/go-hex-starter/internal/core/service"
+// scope is the service package's import path, read at run time so it
+// follows the module path of a service made with gonew.
+var scope = reflect.TypeFor[service.Orders]().PkgPath()
 
 // Tracer is a service.Tracer that uses OpenTelemetry.
 type Tracer struct{ tracer trace.Tracer }
