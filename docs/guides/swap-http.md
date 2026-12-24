@@ -75,3 +75,11 @@ mux.Handle("/v1/", rest)
 ```
 
 Echo handlers return the error; `echokit.ErrorHandler` writes it, so there is no `Handle` wrapper.
+
+## Tracing after the swap
+
+`otelkit.HTTPMiddleware` still wraps the engine, so every request keeps its span, trace id and
+metrics. But Gin and Echo don't set `r.Pattern`, so spans are named after the method only (`GET`)
+and `http_server_request_duration_seconds` has no `http_route` label: the
+[dashboard](tracing-and-metrics.md) shows one line per method instead of one per route.
+`otelkit.Route` has nothing to read with these routers.

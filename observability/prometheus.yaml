@@ -1,0 +1,10 @@
+# Prometheus receives metrics over OTLP from the Collector
+# (--web.enable-otlp-receiver); it scrapes nothing.
+# service.name becomes the job label and service.instance.id the instance
+# label, so each replica has its own series.
+otlp:
+  promote_resource_attributes: [service.version, deployment.environment.name]
+storage:
+  tsdb:
+    # OTLP pushes can arrive slightly out of order.
+    out_of_order_time_window: 30m

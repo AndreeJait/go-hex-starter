@@ -84,7 +84,9 @@ func run(ctx context.Context) error {
 
 	rest := http.NewServeMux()
 	httpapi.NewHandler(orders).Register(rest)
-	mux.Handle("/v1/", httpx.Chain(rest, httpx.Timeout(cfg.RequestTimeout)))
+	// otelkit.Route around each mux: the middleware below copies the
+	// request, which would hide the matched route from metrics and spans.
+	mux.Handle("/v1/", httpx.Chain(otelkit.Route(rest), httpx.Timeout(cfg.RequestTimeout)))
 
 	otelInt, err := otelconnect.NewInterceptor(otelconnect.WithTrustRemote())
 	if err != nil {
@@ -96,7 +98,7 @@ func run(ctx context.Context) error {
 	))
 	connectkit.MountHealthAndReflection(mux, hc, ordersv1connect.OrderServiceName)
 
-	handler := httpx.Chain(mux,
+	handler := httpx.Chain(otelkit.Route(mux),
 		otelkit.HTTPMiddleware(),
 		httpx.RequestID(),
 		httpx.AccessLog(log),
