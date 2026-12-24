@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"strings"
 	"testing"
 
 	"go.opentelemetry.io/otel"
@@ -48,6 +49,9 @@ func TestSpanNesting(t *testing.T) {
 	}
 	if uc.Status.Code != codes.Unset {
 		t.Errorf("status = %v, want unset", uc.Status.Code)
+	}
+	if got := uc.InstrumentationScope.Name; !strings.HasSuffix(got, "/internal/core/service") {
+		t.Errorf("scope = %q, want the service package path", got)
 	}
 	want := map[attribute.Key]attribute.Value{"order.id": attribute.StringValue("o1"), "n": attribute.Int64Value(2)}
 	for _, kv := range uc.Attributes {
