@@ -10,10 +10,14 @@ coverage.*
 
 # Editors and OS
 .idea/
-.vscode/
+.vscode/*
+!.vscode/launch.json
 .DS_Store
 
 # Local env
 .env
 .env.*
 !.env.example
+
+# Delve build output (make debug-*)
+__debug_bin*

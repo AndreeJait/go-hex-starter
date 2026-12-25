@@ -1,0 +1,41 @@
+{
+  // Attach configs work with `make debug-api` (or -worker, -scheduler) and
+  // `make debug-docker`: both serve Delve on 127.0.0.1:2345 with the source
+  // at the same path. Launch configs start a binary directly; they read
+  // .env.example, so copy values you change into "env".
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Attach to Delve (127.0.0.1:2345)",
+      "type": "go",
+      "request": "attach",
+      "mode": "remote",
+      "host": "127.0.0.1",
+      "port": 2345
+    },
+    {
+      "name": "Launch api",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "program": "${workspaceFolder}/cmd/api",
+      "envFile": "${workspaceFolder}/.env.example"
+    },
+    {
+      "name": "Launch worker",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "program": "${workspaceFolder}/cmd/worker",
+      "envFile": "${workspaceFolder}/.env.example"
+    },
+    {
+      "name": "Launch scheduler",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "program": "${workspaceFolder}/cmd/scheduler",
+      "envFile": "${workspaceFolder}/.env.example"
+    }
+  ]
+}
