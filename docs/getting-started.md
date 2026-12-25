@@ -58,6 +58,9 @@ Traces: <http://localhost:16686>. Metrics: <http://localhost:9090>, or Grafana a
 [Tracing and metrics](guides/tracing-and-metrics.md). Health: `/livez` and `/readyz` on the API
 (`:8080`), the worker (`:8081`) and the scheduler (`:8082`).
 
+To debug, `make run-api DEBUG_ADDR=:6060` adds pprof and a live log level on `127.0.0.1:6060`, and
+`make debug-api` runs the API under Delve. See [Debug a service](guides/debugging.md).
+
 `make down` stops everything and deletes the data.
 
 ## Test
