@@ -4,6 +4,7 @@ BUF_VERSION           := v1.76.0
 PROTOC_GEN_GO_VERSION := v1.36.12
 CONNECT_VERSION       := v1.21.1
 GOLANGCI_VERSION      := v2.16
+DLV_VERSION           := v1.28.0
 
 # The module path comes from go.mod, so the generators keep working after
 # gonew renames the module.
@@ -65,6 +66,28 @@ run-worker: ## Run the event consumer and outbox relay
 .PHONY: run-scheduler
 run-scheduler: ## Run the scheduled jobs
 	go run ./cmd/scheduler
+
+# Delve, headless: attach with `dlv connect $(DLV_ADDR)` or the editor
+# configs in .vscode and .run (docs/guides/debugging.md).
+DLV_ADDR ?= 127.0.0.1:2345
+DLV := go run github.com/go-delve/delve/cmd/dlv@$(DLV_VERSION)
+DLV_FLAGS := --headless --listen=$(DLV_ADDR) --api-version=2 --accept-multiclient --continue
+
+.PHONY: debug-api
+debug-api: ## Run the API under Delve on DLV_ADDR (default 127.0.0.1:2345)
+	$(DLV) debug ./cmd/api $(DLV_FLAGS)
+
+.PHONY: debug-worker
+debug-worker: ## Run the worker under Delve on DLV_ADDR
+	$(DLV) debug ./cmd/worker $(DLV_FLAGS)
+
+.PHONY: debug-scheduler
+debug-scheduler: ## Run the scheduler under Delve on DLV_ADDR
+	$(DLV) debug ./cmd/scheduler $(DLV_FLAGS)
+
+.PHONY: debug-docker
+debug-docker: ## Run CMD (api, worker or scheduler) under Delve in Docker, on 127.0.0.1:2345
+	PWD=$(CURDIR) CMD=$(or $(CMD),api) DLV_VERSION=$(DLV_VERSION) docker compose --profile debug up debug
 
 .PHONY: new
 new: ## Generate code, e.g. make new ARGS="usecase payments.Refund" (docs/guides/generate-code.md)

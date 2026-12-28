@@ -338,6 +338,59 @@ func TestErrorTraceIDOpensTraceInJaeger(t *testing.T) {
 	}
 }
 
+// T10.3: DEBUG_ADDR serves pprof on its own port, not on the public one,
+// and /debug/loglevel changes the running process's level.
+func TestDebugServer(t *testing.T) {
+	apiAddr, debugAddr := freeAddr(t), freeAddr(t)
+	api := start(t, "api", "HTTP_ADDR="+apiAddr, "DEBUG_ADDR="+debugAddr)
+	waitReady(t, apiAddr)
+
+	status := func(method, url, body string) int {
+		t.Helper()
+		req, err := http.NewRequestWithContext(t.Context(), method, url, strings.NewReader(body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _ = io.Copy(io.Discard, resp.Body)
+		resp.Body.Close()
+		return resp.StatusCode
+	}
+	if got := status(http.MethodGet, "http://"+debugAddr+"/debug/pprof/heap", ""); got != http.StatusOK {
+		t.Fatalf("debug port pprof = %d, want 200", got)
+	}
+	for _, path := range []string{"/debug/pprof/", "/debug/vars", "/debug/loglevel"} {
+		if got := status(http.MethodGet, "http://"+apiAddr+path, ""); got != http.StatusNotFound {
+			t.Errorf("public port %s = %d, want 404", path, got)
+		}
+	}
+
+	accessLogs := func(path string) int {
+		n := 0
+		for _, l := range api.lines() {
+			if l["msg"] == "http request" && l["path"] == path {
+				n++
+			}
+		}
+		return n
+	}
+	if got := status(http.MethodPut, "http://"+debugAddr+"/debug/loglevel", `{"level":"error"}`); got != http.StatusOK {
+		t.Fatalf("PUT loglevel = %d", got)
+	}
+	status(http.MethodGet, "http://"+apiAddr+"/v1/orders/quiet", "") // 404, logged at warn
+	if got := status(http.MethodPut, "http://"+debugAddr+"/debug/loglevel", `{"level":"info"}`); got != http.StatusOK {
+		t.Fatalf("PUT loglevel = %d", got)
+	}
+	status(http.MethodGet, "http://"+apiAddr+"/v1/orders/loud", "")
+	time.Sleep(300 * time.Millisecond)
+	if q, l := accessLogs("/v1/orders/quiet"), accessLogs("/v1/orders/loud"); q != 0 || l != 1 {
+		t.Fatalf("access log lines: %d at level error, %d at level info; want 0 and 1", q, l)
+	}
+}
+
 // traceSpans returns the span names of a trace in Jaeger, or nil until it
 // is there.
 func traceSpans(t *testing.T, traceID string) []string {
