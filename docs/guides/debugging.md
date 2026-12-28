@@ -24,7 +24,9 @@ X-Trace-Id: 5c27a7495eba672e44193e62177211d6
 - **Logs:** every log line of the request has the same `request_id` and `trace_id`, including the
   access log line (`msg="http request"` with method, path, status and duration). With
   `LOG_FORMAT=json`, `grep 5c27a7495eba672e44193e62177211d6` finds them in every binary's output,
-  the worker's too, because the trace id travels with the event.
+  the worker's too, because the trace id travels with the event. The worker logs a failed event at
+  error level, but a handled one only at debug level (see
+  [Turn on debug logs](#turn-on-debug-logs-without-a-restart)).
 - **Trace:** open `http://localhost:16686/trace/<trace_id>`. It shows the HTTP span, the use case
   (`Orders.Get`), each SQL statement and, for events, the worker's part. See
   [Tracing and metrics](tracing-and-metrics.md).
@@ -83,7 +85,7 @@ Quick checks without pprof:
 | Endpoint | Tells you |
 |---|---|
 | `/debug/runtime` | goroutines, heap, GC count and pause, uptime. Goroutines growing between two calls points to a leak |
-| `/debug/buildinfo` | the module version, `vcs.revision` and `vcs.modified` of the running binary: is it the code you think? |
+| `/debug/buildinfo` | the module version, `vcs.revision` and `vcs.modified` of the running binary: is it the code you think? `go run` (so `make run-*`) leaves the two `vcs` values out; `go build` in a git checkout sets them |
 | `/debug/vars` | `expvar`: memstats, command line |
 
 More on reading profiles: [go.dev/doc/diagnostics](https://go.dev/doc/diagnostics).
@@ -147,4 +149,5 @@ It publishes Delve on `127.0.0.1:2345`, the API on `127.0.0.1:8080` and the debu
 | `curl: (7) Failed to connect` on the debug port | `DEBUG_ADDR` is empty, or the binary runs in a container and `:6060` bound to the container's `127.0.0.1`. Use `0.0.0.0:6060` there and publish the port to `127.0.0.1` |
 | `bind: address already in use` | Another binary has the port. Give each its own `HTTP_ADDR`, `HEALTH_ADDR`, `DEBUG_ADDR` and `DLV_ADDR` |
 | A container cannot reach Kafka at `localhost:9092` | Inside the compose network the broker is `kafka:29092` |
+| The worker handles nothing for up to 45 s after a restart | The old worker did not leave the consumer group (killed, or stopped under Delve), so Kafka waits for its session to time out |
 | A breakpoint is never hit | Check that the code path runs (the access log shows the request). Build under Delve with `make debug-*`: it turns optimizations off, so variables and lines match the source |
