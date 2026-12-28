@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/AndreeJait/go-hex-starter/compare/v0.4.0...v0.5.0) (2026-12-28)
+
+
+### Features
+
+* debug server, live log level and Delve targets (M10) ([#11](https://github.com/AndreeJait/go-hex-starter/issues/11)) ([39178c9](https://github.com/AndreeJait/go-hex-starter/commit/39178c934f4c4dab78f09ef10f90605f2c83c057))
+
 ## [0.4.0](https://github.com/AndreeJait/go-hex-starter/compare/v0.3.0...v0.4.0) (2026-12-24)
 
 
