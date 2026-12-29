@@ -30,6 +30,7 @@ type rpcMethod struct {
 	Args      string
 	RespValue string // the response literal's body, braces included
 	TODO      []string
+	Required  []pfield // string fields, checked before the use case runs
 }
 
 type rpcData struct {
@@ -97,11 +98,12 @@ func (p *project) rpcHandler(arg string) (*plan, error) {
 		return nil, err
 	}
 	pl.note("Generate the protobuf and Connect code (the server does not build before this):\n\n\tmake generate")
-	pl.note(`Serve it in cmd/api/main.go, next to rpc.NewServer(orders):
+	pl.note(`Serve it in cmd/api/main.go, next to rpc.NewServer(orders, pages):
 
 	mux.Handle(rpc.New%[1]sServer(%[2]s).Handler(
 		connect.WithInterceptors(otelInt),
 		connectkit.ServerOptions(log, cfg.RequestTimeout),
+		limitRPC,
 	))
 
 and add %[3]s.%[4]sName to connectkit.MountHealthAndReflection.`, svc, d.SvcVar, d.ConnPkg, d.Service)
@@ -110,7 +112,7 @@ and add %[3]s.%[4]sName to connectkit.MountHealthAndReflection.`, svc, d.SvcVar,
 
 func rpcMethodFor(uc *useCase) rpcMethod {
 	m := rpcMethod{Name: uc.Method, ReqVar: "_"}
-	taken := []string{"ctx", "req", "out", "err", "s"}
+	taken := []string{"ctx", "req", "out", "err", "s", "v", "validate"}
 	errDeclared := false
 	value := map[string]string{} // field name -> Go expression of the core type
 	for _, f := range uc.Fields {
@@ -124,6 +126,9 @@ func rpcMethodFor(uc *useCase) rpcMethod {
 		m.ReqVar = "req"
 		m.Req = append(m.Req, pfield{Type: protoTypes[f.Typ.Basic], Name: f.Key})
 		raw := "req.Get" + protoGoName(f.Key) + "()"
+		if f.Typ.Basic == "string" {
+			m.Required = append(m.Required, pfield{Name: f.Key, Value: raw})
+		}
 		v := raw
 		switch f.Typ.Basic {
 		case "int":

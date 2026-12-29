@@ -9,6 +9,8 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/AndreeJait/go-corekit/validate"
+
 	{{.PbPkg}} "{{$.Module}}/api/gen/{{.ProtoPkg}}/v1"
 	"{{$.Module}}/api/gen/{{.ProtoPkg}}/v1/{{.ConnPkg}}"
 	"{{$.Module}}/internal/adapter/inbound/apierr"
@@ -31,6 +33,16 @@ func New{{.Svc}}Server(svc *service.{{.Svc}}) *{{.Svc}}Server { return &{{.Svc}}
 
 // {{.Name}} implements {{$.D.ConnPkg}}.{{$.D.Service}}Handler.
 func (s *{{$.D.Svc}}Server) {{.Name}}(ctx context.Context, {{.ReqVar}} *{{$.D.PbPkg}}.{{.Name}}Request) (*{{$.D.PbPkg}}.{{.Name}}Response, error) {
+{{- if .Required}}
+	// hexgen requires all strings: change the rules to fit.
+	var v validate.Validator
+{{- range .Required}}
+	v.Check("{{.Name}}", validate.Required({{.Value}}))
+{{- end}}
+	if err := v.Err(); err != nil {
+		return nil, err
+	}
+{{- end}}
 {{- range .Prelude}}
 	{{.}}
 {{- end}}
