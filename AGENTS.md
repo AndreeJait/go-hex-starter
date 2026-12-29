@@ -26,7 +26,7 @@ cmd/<app>/main.go          composition root: the only place that wires concrete 
 internal/core/domain       entities, business rules, domain errors
 internal/core/service      use cases + driven port interfaces
 internal/core/coretest     in-memory fakes of the ports + contract suites
-internal/adapter/inbound   httpapi, rpc, consumer, cron, apierr
+internal/adapter/inbound   httpapi, rpc, consumer, cron, request, apierr
 internal/adapter/outbound  postgres (pgx + sqlc), events
 internal/platform          config, logger, OpenTelemetry (shared by cmd/*)
 api/proto, api/gen         protobuf definitions and generated code
@@ -54,6 +54,8 @@ tools/hexgen               code generator (make new)
    `domain.ErrConflict` with `fmt.Errorf("%w: <message safe for clients>", ...)`. Inbound adapters
    map them to status codes through `internal/adapter/inbound/apierr`. Any other error becomes a
    500 with no details.
+   Inbound adapters check the shape of a request with go-corekit `validate`, so clients see every
+   wrong field at once (`internal/adapter/inbound/request`). The domain still checks its own rules.
 6. **Transactions and events.** Changes and the events they cause go in one
    `Transactor.WithinTx` call. Events go through `service.EventPublisher` (a transactional outbox in
    `cmd/api`), never straight to a broker from the core.

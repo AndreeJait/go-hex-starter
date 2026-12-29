@@ -36,6 +36,8 @@ worker and the scheduler) are in
 
 - Hexagonal layout: business code in the core, technology in adapters.
 - An example `orders` service: JSON/HTTP and gRPC/Connect API, a Kafka consumer, a scheduled job.
+- Requests checked before they reach your code: every wrong field reported at once, lists in pages
+  with signed cursors, one rate limit for all instances, CORS.
 - Events sent with a transactional outbox; one trace from the API request to the consumer.
 - Traces in Jaeger and rate, errors and duration metrics in Prometheus, with a Grafana dashboard.
 - Postgres with sqlc and goose migrations; unit tests with in-memory fakes, integration and

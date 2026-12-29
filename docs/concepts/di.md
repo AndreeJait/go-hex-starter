@@ -27,7 +27,8 @@ func run(ctx context.Context) error {
 
     // Inbound adapters.
     mux := http.NewServeMux()
-    httpapi.NewHandler(orders).Register(mux)
+    pages := request.NewOrderPages(orders, []byte(cfg.CursorSecret))
+    httpapi.NewHandler(orders, pages).Register(mux)
     a.Add("http", httpx.NewServer(cfg.Addr, mux))
     return a.Run(ctx) // until SIGTERM, then graceful shutdown
 }

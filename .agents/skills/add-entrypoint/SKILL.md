@@ -6,7 +6,7 @@ description: Adds an inbound adapter that calls a use case - an HTTP route (net/
 # Add an entry point
 
 Docs: `docs/guides/generate-code.md` (steps 3 and 4), `docs/concepts/di.md`, ADR 0002,
-ADR 0004 (connect-go), `docs/guides/swap-http.md`.
+ADR 0004 (connect-go), `docs/guides/swap-http.md`, `docs/guides/protect-the-api.md`.
 
 An entry point only translates: decode the request, call **one** use case on the concrete
 service, encode the result. No business rules, no repository calls, no SQL.
@@ -26,7 +26,9 @@ service, encode the result. No business rules, no repository calls, no SQL.
    | Job | `go run ./tools/hexgen handler cron payments.Refund` | `cmd/scheduler` |
 
    A path wildcard (`{id}`) fills the input field with the same name. Fields hexgen cannot map
-   get a `TODO`: finish them.
+   get a `TODO`: finish them. HTTP and RPC handlers require every string: change these `validate`
+   rules to fit. An endpoint that returns a list must have pages: follow
+   `docs/guides/protect-the-api.md`.
 
 3. Errors: return `apierr.From(err)` (HTTP and RPC do this in the generated code). Domain errors
    become 400/404/409 with their message; anything else is a 500 with no details. Never write a
