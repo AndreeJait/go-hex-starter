@@ -7,7 +7,8 @@ everything else do not change.
 !!! success "Checked"
     Done on 2026-12-11 for both frameworks: the handler tests (same table as `httpapi`), the
     end-to-end test and lint all pass. Files changed: the adapter, its test, `cmd/api/main.go`,
-    `go.mod`/`go.sum`.
+    `go.mod`/`go.sum`. The list endpoint and the rate limit came later and were not run with
+    Gin or Echo.
 
 ## Steps (Gin)
 
@@ -23,6 +24,7 @@ everything else do not change.
     ```go
     func (h *Handler) Register(r gin.IRouter) {
         r.POST("/v1/orders", ginkit.Handle(h.create))
+        r.GET("/v1/orders", ginkit.Handle(h.list))
         r.GET("/v1/orders/:id", ginkit.Handle(h.get))
         r.POST("/v1/orders/:id/cancel", ginkit.Handle(h.cancel))
     }
@@ -46,8 +48,8 @@ everything else do not change.
     gin.SetMode(gin.ReleaseMode)
     rest := ginkit.New()
     rest.Use(ginkit.Timeout(cfg.RequestTimeout))
-    ginapi.NewHandler(orders).Register(rest)
-    mux.Handle("/v1/", rest)
+    ginapi.NewHandler(orders, pages).Register(rest)
+    mux.Handle("/v1/", limitHTTP(rest))
     ```
 
     Request id, access log, recovery and tracing stay on the outer `httpx.Chain`, so they work the
@@ -62,6 +64,7 @@ The same steps with `github.com/AndreeJait/go-corekit/http/echo`:
 ```go
 func (h *Handler) Register(e *echo.Echo) {
     e.POST("/v1/orders", h.create)
+    e.GET("/v1/orders", h.list)
     e.GET("/v1/orders/:id", h.get)
     e.POST("/v1/orders/:id/cancel", h.cancel)
 }
@@ -70,8 +73,8 @@ func (h *Handler) Register(e *echo.Echo) {
 ```go
 rest := echokit.New() // sets echokit.ErrorHandler: errors become the same JSON body
 rest.Use(echokit.Timeout(cfg.RequestTimeout))
-echoapi.NewHandler(orders).Register(rest)
-mux.Handle("/v1/", rest)
+echoapi.NewHandler(orders, pages).Register(rest)
+mux.Handle("/v1/", limitHTTP(rest))
 ```
 
 Echo handlers return the error; `echokit.ErrorHandler` writes it, so there is no `Handle` wrapper.

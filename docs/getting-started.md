@@ -37,6 +37,7 @@ make run-scheduler # in a third terminal, optional
 ```
 
 Settings come from environment variables. `make` reads `.env` if it exists, else `.env.example`.
+Set your own `CURSOR_SECRET` anywhere but on your machine.
 
 Create an order and watch the worker confirm it:
 
@@ -44,6 +45,12 @@ Create an order and watch the worker confirm it:
 curl -s -XPOST localhost:8080/v1/orders -H 'content-type: application/json' \
   -d '{"customer_id":"c1","amount_cents":1250,"currency":"USD"}'
 curl -s localhost:8080/v1/orders/<id>
+```
+
+List the orders, newest first, in pages ([more](guides/protect-the-api.md)):
+
+```sh
+curl -s 'localhost:8080/v1/orders?page_size=10'
 ```
 
 The same API over Connect (gRPC and gRPC-Web work too):
