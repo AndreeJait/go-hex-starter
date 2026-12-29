@@ -9,6 +9,10 @@ service OrderService {
   rpc GetOrder(GetOrderRequest) returns (GetOrderResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+  // ListOrders returns the orders in pages, newest first.
+  rpc ListOrders(ListOrdersRequest) returns (ListOrdersResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   rpc CancelOrder(CancelOrderRequest) returns (CancelOrderResponse) {}
 }
 
@@ -46,6 +50,19 @@ message GetOrderRequest {
 
 message GetOrderResponse {
   Order order = 1;
+}
+
+message ListOrdersRequest {
+  // 0 means 20; at most 100.
+  int32 page_size = 1;
+  // next_cursor of the page before. Empty for the first page.
+  string cursor = 2;
+}
+
+message ListOrdersResponse {
+  repeated Order orders = 1;
+  // Empty on the last page.
+  string next_cursor = 2;
 }
 
 message CancelOrderRequest {

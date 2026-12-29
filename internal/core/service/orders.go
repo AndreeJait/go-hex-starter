@@ -92,6 +92,17 @@ func (s *Orders) get(ctx context.Context, id string) (domain.Order, error) {
 	return s.repo.Get(ctx, id)
 }
 
+// List returns up to limit orders after the given position, newest first.
+// The position of the last order returned gives the next ones.
+func (s *Orders) List(ctx context.Context, after OrderPosition, limit int) (_ []domain.Order, err error) {
+	ctx, span := s.startSpan(ctx, "Orders.List")
+	defer func() { span.End(err) }()
+	if limit < 1 {
+		return nil, fmt.Errorf("%w: limit must be at least 1", domain.ErrInvalid)
+	}
+	return s.repo.List(ctx, after, limit)
+}
+
 // Cancel cancels a pending order.
 func (s *Orders) Cancel(ctx context.Context, id string) (_ domain.Order, err error) {
 	ctx, span := s.startSpan(ctx, "Orders.Cancel")

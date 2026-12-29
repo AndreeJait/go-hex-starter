@@ -93,11 +93,34 @@ func (r *Orders) ListPendingBefore(ctx context.Context, t time.Time, limit int) 
 	if err != nil {
 		return nil, fmt.Errorf("list pending orders: %w", err)
 	}
+	return toDomainList(rows), nil
+}
+
+// start is newer than every order: the position before the first page.
+var start = time.Date(9999, 1, 1, 0, 0, 0, 0, time.UTC)
+
+// List implements service.OrderRepository.
+func (r *Orders) List(ctx context.Context, after service.OrderPosition, limit int) ([]domain.Order, error) {
+	if after.IsZero() {
+		after.CreatedAt = start
+	}
+	rows, err := r.q(ctx).ListOrders(ctx, sqlcgen.ListOrdersParams{
+		AfterCreatedAt: after.CreatedAt,
+		AfterID:        after.ID,
+		MaxRows:        int32(min(limit, 1<<31-1)), //nolint:gosec // clamped above
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list orders: %w", err)
+	}
+	return toDomainList(rows), nil
+}
+
+func toDomainList(rows []sqlcgen.Order) []domain.Order {
 	list := make([]domain.Order, len(rows))
 	for i, row := range rows {
 		list[i] = toDomain(row)
 	}
-	return list, nil
+	return list
 }
 
 func toDomain(row sqlcgen.Order) domain.Order {

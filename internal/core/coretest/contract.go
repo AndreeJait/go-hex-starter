@@ -141,6 +141,42 @@ func RunOrderRepository(t *testing.T, newRepo func(t *testing.T) service.OrderRe
 			t.Fatalf("ids = %v, want [o3 o1 o2]", got)
 		}
 	})
+
+	t.Run("ListInPages", func(t *testing.T) {
+		repo := newRepo(t)
+		if list, err := repo.List(ctx, service.OrderPosition{}, 10); err != nil || len(list) != 0 {
+			t.Fatalf("empty repository: %v, %v", list, err)
+		}
+		// o2, o3 and o4 were created at the same time: the id decides.
+		for id, minute := range map[string]int{"o1": 0, "o2": 1, "o3": 1, "o4": 1, "o5": 2} {
+			if err := repo.Create(ctx, order(t, id, base.Add(time.Duration(minute)*time.Minute))); err != nil {
+				t.Fatal(err)
+			}
+		}
+		next := func(after service.OrderPosition) ([]string, service.OrderPosition) {
+			t.Helper()
+			list, err := repo.List(ctx, after, 2)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(list) == 0 {
+				return nil, after
+			}
+			last := list[len(list)-1]
+			return ids(list), service.OrderPosition{CreatedAt: last.CreatedAt, ID: last.ID}
+		}
+		page1, pos := next(service.OrderPosition{})
+		// An order added at the top meanwhile does not shift the next page.
+		if err := repo.Create(ctx, order(t, "o6", base.Add(time.Hour))); err != nil {
+			t.Fatal(err)
+		}
+		page2, pos := next(pos)
+		page3, pos := next(pos)
+		page4, _ := next(pos)
+		if got := slices.Concat(page1, page2, page3); !slices.Equal(got, []string{"o5", "o4", "o3", "o2", "o1"}) || len(page4) != 0 {
+			t.Fatalf("pages %v %v %v %v, want o5 to o1 once each", page1, page2, page3, page4)
+		}
+	})
 }
 
 func equal(a, b domain.Order) bool {

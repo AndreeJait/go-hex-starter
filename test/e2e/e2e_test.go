@@ -3,8 +3,9 @@
 // Package e2e runs the built binaries against real Postgres, Kafka, Redis
 // and Jaeger (testcontainers) and checks what only the wiring in cmd/* can
 // break: an order created through the API is confirmed by the worker, in one
-// trace; the trace id in an error response opens that request's trace in
-// Jaeger; and a job runs once per tick across two scheduler instances.
+// trace; wrong requests, pages, CORS and the shared rate limit
+// (guards_test.go); the trace id in an error response opens that request's
+// trace in Jaeger; and a job runs once per tick across two scheduler instances.
 //
 //	make e2e   # go test -tags e2e ./test/e2e/...
 package e2e
@@ -114,6 +115,7 @@ func run(m *testing.M) int {
 		"KAFKA_BROKERS=" + strings.Join(brokers, ","),
 		"KAFKA_AUTO_CREATE_TOPICS=true",
 		"REDIS_URL=" + redisURL,
+		"CURSOR_SECRET=e2e-cursor-secret",
 		"LOG_FORMAT=json",
 		"OTEL_TRACES_EXPORTER=otlp",
 		"OTEL_EXPORTER_OTLP_ENDPOINT=" + otlpURL,

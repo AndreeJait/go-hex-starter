@@ -100,6 +100,29 @@ func (r *Orders) ListPendingBefore(_ context.Context, t time.Time, limit int) ([
 	return list[:min(limit, len(list))], nil
 }
 
+// List implements service.OrderRepository.
+func (r *Orders) List(_ context.Context, after service.OrderPosition, limit int) ([]domain.Order, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.Err != nil {
+		return nil, r.Err
+	}
+	newestFirst := func(a, b service.OrderPosition) int {
+		return cmp.Or(b.CreatedAt.Compare(a.CreatedAt), cmp.Compare(b.ID, a.ID))
+	}
+	position := func(o domain.Order) service.OrderPosition {
+		return service.OrderPosition{CreatedAt: o.CreatedAt, ID: o.ID}
+	}
+	var list []domain.Order
+	for _, o := range r.orders {
+		if after.IsZero() || newestFirst(position(o), after) > 0 {
+			list = append(list, o)
+		}
+	}
+	slices.SortFunc(list, func(a, b domain.Order) int { return newestFirst(position(a), position(b)) })
+	return list[:min(limit, len(list))], nil
+}
+
 // Events records published events. Set Err to make publishing fail.
 type Events struct {
 	mu      sync.Mutex

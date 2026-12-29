@@ -24,7 +24,20 @@ type OrderRepository interface {
 	// ListPendingBefore returns up to limit pending orders created before t,
 	// oldest first.
 	ListPendingBefore(ctx context.Context, t time.Time, limit int) ([]domain.Order, error)
+	// List returns up to limit orders that come after the position after,
+	// newest first (by CreatedAt, then ID). The zero position is the start.
+	List(ctx context.Context, after OrderPosition, limit int) ([]domain.Order, error)
 }
+
+// OrderPosition is a place in the list of orders: that of the order with
+// this CreatedAt and ID.
+type OrderPosition struct {
+	CreatedAt time.Time
+	ID        string
+}
+
+// IsZero reports whether p is the start of the list.
+func (p OrderPosition) IsZero() bool { return p.ID == "" && p.CreatedAt.IsZero() }
 
 // EventPublisher tells other services what happened. Implementations must
 // join the transaction in ctx, so an event is published only if the change
