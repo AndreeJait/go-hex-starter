@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.6.0](https://github.com/AndreeJait/go-hex-starter/compare/v0.5.0...v0.6.0) (2026-12-29)
+
+
+### Features
+
+* field errors, order list in pages, shared rate limit and CORS ([6e1458d](https://github.com/AndreeJait/go-hex-starter/commit/6e1458dea9b1f1640216f012a13f75caa4d1089f))
+* **hexgen:** generated HTTP and RPC handlers validate requests ([68eb8c8](https://github.com/AndreeJait/go-hex-starter/commit/68eb8c83fb1fef18e23e43c1d6053b237d9ef3a7))
+
+
+### Bug Fixes
+
+* make generate inside a Go workspace ([e64963a](https://github.com/AndreeJait/go-hex-starter/commit/e64963ae9c9bc50d654b774be2194a969cfb0399))
+
 ## [0.5.0](https://github.com/AndreeJait/go-hex-starter/compare/v0.4.0...v0.5.0) (2026-12-28)
 
 
