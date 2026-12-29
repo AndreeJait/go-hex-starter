@@ -59,6 +59,50 @@ func (q *Queries) GetOrder(ctx context.Context, id string) (Order, error) {
 	return i, err
 }
 
+const listOrders = `-- name: ListOrders :many
+SELECT id, customer_id, amount_cents, currency, status, created_at, updated_at
+FROM orders
+WHERE (created_at, id) < ($1::timestamptz, $2::text)
+ORDER BY created_at DESC, id DESC
+LIMIT $3
+`
+
+type ListOrdersParams struct {
+	AfterCreatedAt time.Time
+	AfterID        string
+	MaxRows        int32
+}
+
+// Newest first, after a position (keyset pagination): late pages are as fast
+// as the first one. The index is orders_created_at_id.
+func (q *Queries) ListOrders(ctx context.Context, arg ListOrdersParams) ([]Order, error) {
+	rows, err := q.db.Query(ctx, listOrders, arg.AfterCreatedAt, arg.AfterID, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Order
+	for rows.Next() {
+		var i Order
+		if err := rows.Scan(
+			&i.ID,
+			&i.CustomerID,
+			&i.AmountCents,
+			&i.Currency,
+			&i.Status,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listPendingBefore = `-- name: ListPendingBefore :many
 SELECT id, customer_id, amount_cents, currency, status, created_at, updated_at
 FROM orders

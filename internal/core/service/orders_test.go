@@ -288,3 +288,22 @@ func TestExpirePendingErrors(t *testing.T) {
 		t.Fatalf("update failure: err = %v", err)
 	}
 }
+
+func TestList(t *testing.T) {
+	f := newFixture()
+	f.create(t)
+	f.clock.Advance(time.Minute)
+	newest := f.create(t)
+
+	list, err := f.svc.List(t.Context(), service.OrderPosition{}, 1)
+	if err != nil || len(list) != 1 || list[0].ID != newest.ID {
+		t.Fatalf("first: %+v, %v; want the newest order", list, err)
+	}
+	list, err = f.svc.List(t.Context(), service.OrderPosition{CreatedAt: newest.CreatedAt, ID: newest.ID}, 10)
+	if err != nil || len(list) != 1 || list[0].ID != "id-1" {
+		t.Fatalf("after the newest: %+v, %v", list, err)
+	}
+	if _, err := f.svc.List(t.Context(), service.OrderPosition{}, 0); !errors.Is(err, domain.ErrInvalid) {
+		t.Fatalf("limit 0: %v, want ErrInvalid", err)
+	}
+}

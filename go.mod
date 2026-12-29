@@ -5,12 +5,13 @@ go 1.26.0
 require (
 	connectrpc.com/connect v1.21.1
 	connectrpc.com/otelconnect v0.12.1
-	github.com/AndreeJait/go-corekit v0.5.0
+	github.com/AndreeJait/go-corekit v0.6.0
 	github.com/AndreeJait/go-corekit/idempotency/postgres v0.1.0
 	github.com/AndreeJait/go-corekit/otel v0.2.0
 	github.com/AndreeJait/go-corekit/outbox/postgres v0.2.0
 	github.com/AndreeJait/go-corekit/pubsub/kafka v0.1.0
-	github.com/AndreeJait/go-corekit/rpc/connect v0.1.2
+	github.com/AndreeJait/go-corekit/ratelimit/redis v0.1.0
+	github.com/AndreeJait/go-corekit/rpc/connect v0.2.0
 	github.com/AndreeJait/go-corekit/scheduler/redis v0.1.0
 	github.com/AndreeJait/go-corekit/sql/migrate v0.1.0
 	github.com/AndreeJait/go-corekit/sql/postgres v0.2.0
@@ -25,6 +26,7 @@ require (
 	go.opentelemetry.io/otel v1.48.0
 	go.opentelemetry.io/otel/sdk v1.48.0
 	go.opentelemetry.io/otel/trace v1.48.0
+	google.golang.org/genproto/googleapis/rpc v0.0.0-20261202194610-22e8acf14972
 	google.golang.org/protobuf v1.36.12
 )
 
@@ -107,7 +109,6 @@ require (
 	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
 	google.golang.org/genproto/googleapis/api v0.0.0-20261202194610-22e8acf14972 // indirect
-	google.golang.org/genproto/googleapis/rpc v0.0.0-20261202194610-22e8acf14972 // indirect
 	google.golang.org/grpc v1.85.1 // indirect
 	software.sslmate.com/src/go-pkcs12 v0.7.3 // indirect
 )
