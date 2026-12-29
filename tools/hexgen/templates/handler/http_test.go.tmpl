@@ -26,6 +26,21 @@ func Test{{.Name}}(t *testing.T) {
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("a body that is not JSON: status %d, want 400", rec.Code)
 	}
+{{- if .RequiredBody}}
+
+	req = httptest.NewRequestWithContext(t.Context(), "{{.Verb}}", "{{.SamplePath}}", strings.NewReader("{}"))
+	req.Header.Set("Content-Type", "application/json")
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("an empty object: status %d, want 400", rec.Code)
+	}
+	for _, field := range []string{ {{- range .RequiredBody}}"{{.Key}}", {{end -}} } {
+		if !strings.Contains(rec.Body.String(), `"field":"`+field+`"`) {
+			t.Errorf("an empty object: %s is not reported in %s", field, rec.Body)
+		}
+	}
+{{- end}}
 {{- else}}
 	req := httptest.NewRequestWithContext(t.Context(), "{{.Verb}}", "{{.SamplePath}}", nil)
 	rec := httptest.NewRecorder()

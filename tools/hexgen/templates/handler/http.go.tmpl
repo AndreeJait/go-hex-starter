@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/AndreeJait/go-corekit/httpx"
+	"github.com/AndreeJait/go-corekit/validate"
 
 	"{{$.Module}}/internal/adapter/inbound/apierr"
 	"{{$.Module}}/internal/core/domain"
@@ -18,6 +19,21 @@ type {{.Name}}Request struct {
 {{- range .In}}
 	{{.Name}} {{.Type}} `json:"{{.Tag}}"`
 {{- end}}
+}
+{{- end}}
+{{- if .Body}}
+
+// Validate reports every wrong field at once (400 with "fields"). hexgen
+// requires all strings and times: change the rules to fit. Business rules
+// belong in the domain.
+func (req {{.Name}}Request) Validate() error {
+	var v validate.Validator
+{{- range .Required}}
+	v.Check("{{.Key}}", validate.Required(req.{{.Name}}))
+{{- else}}
+	// TODO: add rules, like v.Check("quantity", validate.Min(req.Quantity, 1))
+{{- end}}
+	return v.Err()
 }
 {{- end}}
 {{- if .HasOut}}
@@ -51,6 +67,11 @@ func {{.Name}}(svc *service.{{.Svc}}) http.Handler {
 {{- end}}
 {{- range .FromQuery}}
 		req.{{.Name}} = r.URL.Query().Get("{{.Key}}")
+{{- end}}
+{{- if .Body}}
+		if err := req.Validate(); err != nil {
+			return err
+		}
 {{- end}}
 {{- end}}
 {{- range .InTODO}}

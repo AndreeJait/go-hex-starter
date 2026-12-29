@@ -188,6 +188,8 @@ func TestHTTPHandlerMapping(t *testing.T) {
 		"// TODO: Tags ([]string)",                                     // not mapped, said so
 		"ItemsAddResponse{\n",                                          // more than two fields: one per line
 		"Kind: string(out.Kind),",                                      // result mapped
+		`v.Check("name", validate.Required(req.Name))`,                 // strings are required
+		"if err := req.Validate(); err != nil {",
 	} {
 		if !strings.Contains(src, want) {
 			t.Errorf("handler lacks %q:\n%s", want, src)

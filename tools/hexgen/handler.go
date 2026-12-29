@@ -137,13 +137,15 @@ func fromCore(t typ, v string) string {
 
 type httpData struct {
 	*mapping
-	Route      string // "POST /v1/payments/refund"
-	Verb       string
-	SamplePath string // the path with wildcards filled in, for the test
-	Body       bool   // the request body is JSON
-	FromPath   []xfield
-	FromQuery  []xfield
-	HasReq     bool
+	Route        string // "POST /v1/payments/refund"
+	Verb         string
+	SamplePath   string // the path with wildcards filled in, for the test
+	Body         bool   // the request body is JSON
+	FromPath     []xfield
+	FromQuery    []xfield
+	HasReq       bool
+	Required     []xfield // checked by the generated Validate: strings and times
+	RequiredBody []xfield // the ones read from the JSON body
 }
 
 var wildcard = regexp.MustCompile(`\{([A-Za-z_][A-Za-z0-9_]*)(\.\.\.)?\}`)
@@ -200,6 +202,15 @@ func (p *project) httpHandler(arg, route string) (*plan, error) {
 	if d.Body && len(d.FromPath) == len(m.In) && len(m.InTODO) == 0 {
 		d.Body = false // nothing to read from the body
 	}
+	for _, f := range m.In {
+		if f.Type != "string" && f.Type != "time.Time" {
+			continue // 0 and false may be fine
+		}
+		d.Required = append(d.Required, f)
+		if !fromPath[f.Key] {
+			d.RequiredBody = append(d.RequiredBody, f)
+		}
+	}
 
 	pl := &plan{}
 	base := dirHTTP + "/" + snake(m.Svc) + "_" + snake(m.Method)
@@ -209,10 +220,13 @@ func (p *project) httpHandler(arg, route string) (*plan, error) {
 	if err := pl.add(p, base+"_test.go", "handler/http_test.go.tmpl", d); err != nil {
 		return nil, err
 	}
-	pl.note("Register the route in cmd/api/main.go, next to httpapi.NewHandler(orders).Register(rest):\n\n\trest.Handle(%q, httpapi.%s(%s))",
+	pl.note("Register the route in cmd/api/main.go, next to httpapi.NewHandler(orders, pages).Register(rest):\n\n\trest.Handle(%q, httpapi.%s(%s))",
 		d.Route, m.Name, m.SvcVar)
 	if !strings.HasPrefix(path, "/v1/") {
 		pl.note("Note: cmd/api mounts the rest mux under /v1/. Mount %s on mux yourself, or use a /v1/ route.", path)
+	}
+	if d.Body {
+		pl.note("Change the rules in %sRequest.Validate to fit: hexgen only requires strings and times.", m.Name)
 	}
 	pl.note("Add test cases for the request and response mapping in %s_test.go.", base)
 	return pl, nil

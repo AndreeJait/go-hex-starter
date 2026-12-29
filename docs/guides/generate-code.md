@@ -109,6 +109,10 @@ go run ./tools/hexgen handler rpc payments
 | `cron` | `internal/adapter/inbound/cron/payments_refund.go` | A `scheduler.Job`. The use case's input becomes arguments of the job constructor. |
 | `rpc` | `api/proto/payments/v1/payments.proto` and `internal/adapter/inbound/rpc/payments.go` | One RPC per use case of the service. Run `make generate` after it. Times and durations travel as strings. |
 
+`http` handlers with a JSON body get a `Validate` method, and `rpc` methods the same checks: every
+string (and time, over HTTP) is required, and all wrong fields are reported at once. Change the
+rules to fit ([Validation](protect-the-api.md#validation)).
+
 Generate handlers after you have added the use case's fields: they are copied from the input and
 result types when you run the command. Fields hexgen cannot map (nested structs, slices) get a
 `TODO` comment.
