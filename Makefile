@@ -7,8 +7,9 @@ GOLANGCI_VERSION      := v2.16
 DLV_VERSION           := v1.28.0
 
 # The module path comes from go.mod, so the generators keep working after
-# gonew renames the module.
-MODULE := $(shell go list -m)
+# gonew renames the module. GOWORK=off: in a workspace, go list -m names
+# every module.
+MODULE := $(shell GOWORK=off go list -m)
 
 # buf.gen.yaml cannot read the module path, so the template is passed here.
 BUF_TEMPLATE := {"version":"v2","clean":true,"managed":{"enabled":true,"override":[{"file_option":"go_package_prefix","value":"$(MODULE)/api/gen"}]},"plugins":[{"local":["go","run","google.golang.org/protobuf/cmd/protoc-gen-go@$(PROTOC_GEN_GO_VERSION)"],"out":"api/gen","opt":"paths=source_relative"},{"local":["go","run","connectrpc.com/connect/cmd/protoc-gen-connect-go@$(CONNECT_VERSION)"],"out":"api/gen","opt":["paths=source_relative","simple"]}]}
